@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dungeon Crawler – Ebene 1 (Story-Chat &amp; Crawler-HUD)</title>
+  <title>Dungeon Crawler – Prolog &amp; Ebene 1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -42,17 +42,18 @@
 <body class="antialiased min-h-screen p-2.5 sm:p-4">
   <div class="max-w-6xl mx-auto space-y-3">
 
-    <!-- COMPACT ALWAYS-VISIBLE GAME HEADER -->
+    <!-- HEADER -->
     <header class="game-panel rounded-xl p-3.5 space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-3">
-          <div class="relative w-12 h-12 shrink-0 rounded-xl bg-[#0b111d] border-2 border-sky-400/80 shadow-lg overflow-hidden">
-            <img src="assets/christian.jpg" alt="Crawler" class="w-full h-full object-cover" />
+          <div class="relative w-12 h-12 shrink-0 rounded-xl bg-[#0b111d] border-2 border-sky-400/80 shadow-lg overflow-hidden flex items-center justify-center">
+            <img id="hdr-portrait" src="" alt="" class="hidden w-full h-full object-cover" />
+            <span id="hdr-portrait-fallback" class="text-xl opacity-80">🧑</span>
             <span id="hdr-lvl-badge" class="absolute bottom-0 inset-x-0 bg-[#07101c]/90 text-[9px] font-mono font-bold text-center text-sky-400 py-0.5">LVL 1</span>
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="px-1.5 py-0.5 rounded bg-sky-400/15 border border-sky-400/40 text-[10px] font-mono font-bold text-sky-400" id="hdr-phase-badge">PROLOG · OBERFLÄCHE</span>
+              <span id="hdr-phase-badge" class="px-1.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 text-[10px] font-mono font-bold text-amber-300">PROLOG · OBERFLÄCHE</span>
               <span id="hdr-bosses" class="text-[11px] font-mono text-amber-400">⚪💀×0 🟤💀×0</span>
               <span id="hdr-loc" class="text-[11px] text-slate-300">🌍 Oberfläche</span>
             </div>
@@ -61,15 +62,14 @@
         </div>
         <div class="flex items-center gap-2 ml-auto">
           <div class="text-right stat-tile rounded-lg px-2.5 py-1">
-            <div class="text-[9px] uppercase tracking-widest text-slate-400">Kollaps-Timer</div>
-            <div id="collapse-timer" class="text-sm font-mono font-extrabold tabular-nums text-emerald-400">72:00:00</div>
-            <div class="text-[10px] text-slate-400">🪙 <strong id="hdr-gold" class="text-amber-400 font-mono">15</strong> · <span id="header-views" class="font-mono font-semibold text-sky-400">👁️ 24</span></div>
+            <div id="timer-label" class="text-[9px] uppercase tracking-widest text-slate-400">Kälte-Warnung</div>
+            <div id="collapse-timer" class="text-sm font-mono font-extrabold tabular-nums text-amber-400">01:00:00</div>
+            <div class="text-[10px] text-slate-400">🪙 <strong id="hdr-gold" class="text-amber-400 font-mono">0</strong> · <span id="header-views" class="font-mono font-semibold text-sky-400">👁️ 0</span></div>
           </div>
           <button id="btn-reset" class="game-btn px-2 py-1.5 rounded-lg bg-[#1b1420] text-rose-300 border border-rose-500/40 text-[10px] font-semibold cursor-pointer" title="Neu starten">🔄</button>
         </div>
       </div>
 
-      <!-- COMPACT HP, MP & 4 COMBAT STATS -->
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs">
         <div class="sm:col-span-4 space-y-1">
           <div class="flex justify-between text-[11px]"><span class="font-semibold text-white">❤️ HP</span><span id="hdr-hp-text" class="font-mono font-bold text-emerald-400">24 / 24</span></div>
@@ -81,79 +81,74 @@
         </div>
         <div class="sm:col-span-5 grid grid-cols-4 gap-1.5 text-center">
           <div class="stat-tile rounded py-1 border-t-2 border-t-sky-400"><div class="text-[9px] text-slate-400">VTD</div><div id="stat-vtd" class="font-mono font-bold text-sky-400">13</div></div>
-          <div class="stat-tile rounded py-1 border-t-2 border-t-emerald-400"><div class="text-[9px] text-slate-400">RW</div><div id="stat-rw" class="font-mono font-bold text-emerald-400">2</div></div>
-          <div class="stat-tile rounded py-1 border-t-2 border-t-amber-400"><div class="text-[9px] text-slate-400">ATK</div><div id="stat-atk" class="font-mono font-bold text-amber-400">+6</div></div>
+          <div class="stat-tile rounded py-1 border-t-2 border-t-emerald-400"><div class="text-[9px] text-slate-400">RW</div><div id="stat-rw" class="font-mono font-bold text-emerald-400">1</div></div>
+          <div class="stat-tile rounded py-1 border-t-2 border-t-amber-400"><div class="text-[9px] text-slate-400">ATK</div><div id="stat-atk" class="font-mono font-bold text-amber-400">+5</div></div>
           <div class="stat-tile rounded py-1 border-t-2 border-t-violet-400"><div class="text-[9px] text-slate-400">XP</div><div id="stat-xp" class="font-mono font-bold text-violet-300 text-[10px]">0/150</div></div>
         </div>
       </div>
     </header>
 
-    <!-- MOBILE VIEW SWITCHER (Desktop shows Split-Screen Story + HUD!) -->
+    <!-- MOBILE VIEW SWITCHER -->
     <div class="flex lg:hidden gap-1.5 text-xs">
       <button id="mob-story" class="flex-1 game-btn py-2 rounded-lg font-bold bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] border border-amber-300 cursor-pointer">💬 Story &amp; Erzähler</button>
       <button id="mob-hud" class="flex-1 game-btn py-2 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer">🗺️ Karte &amp; HUD</button>
     </div>
 
-    <!-- MAIN SPLIT-SCREEN: LEFT = STORY CHAT + NARRATOR, RIGHT = CRAWLER HUD -->
+    <!-- SPLIT SCREEN -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
-      <!-- LEFT COLUMN: INTERACTIVE STORY CHAT & AUDIO NARRATOR -->
+      <!-- LEFT: STORY CHAT & AUDIO NARRATOR -->
       <section id="story-pane" class="lg:col-span-5 game-panel rounded-xl p-3.5 flex flex-col h-[72vh] lg:h-[75vh] space-y-2.5">
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#24334b]">
           <div>
-            <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">💬 Story-Chat &amp; Erzähler</h2>
-            <div id="ai-mode-badge" class="text-[10px] font-mono text-slate-400">Modus: Eingebauter Erzähler (Offline)</div>
+            <h2 class="text-sm font-extrabold text-white">💬 Story-Chat &amp; Erzähler</h2>
+            <div id="ai-mode-badge" class="text-[10px] font-mono text-slate-400">Modus: Eingebauter Erzähler + Hörbuch-Clips</div>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btn-tts-toggle" class="game-btn px-2 py-1 rounded bg-[#0d1523] border border-[#283852] text-[10px] font-semibold text-slate-300 cursor-pointer" title="Erzähler-Sprache umschalten">🔇 Stumm</button>
-            <button id="btn-ai-settings" class="game-btn px-2 py-1 rounded bg-[#131d2e] border border-sky-400/40 text-[10px] font-semibold text-sky-300 cursor-pointer" title="Gemini Live-KI &amp; Hörbuch-Stimme konfigurieren">⚙️ KI-Key</button>
+            <button id="btn-tts-toggle" class="game-btn px-2 py-1 rounded bg-[#0d1523] border border-[#283852] text-[10px] font-semibold text-slate-300 cursor-pointer">🔇 Auto-Audio AUS</button>
+            <button id="btn-ai-settings" class="game-btn px-2 py-1 rounded bg-[#131d2e] border border-sky-400/40 text-[10px] font-semibold text-sky-300 cursor-pointer">⚙️ KI-Key</button>
           </div>
         </div>
 
-        <!-- COLLAPSIBLE GEMINI API KEY PANEL (STORED ONLY IN LOCAL BROWSER!) -->
         <div id="ai-settings-box" class="hidden p-2.5 rounded-lg bg-[#090d14] border border-sky-400/50 space-y-2 text-[11px]">
-          <div class="font-bold text-sky-300">🤖 Echte Gemini-KI &amp; Hörbuch-Stimme aktivieren (optional)</div>
-          <div class="text-slate-400 text-[10px] leading-snug">
-            Dein API-Key wird <strong>nur lokal in deinem Browser</strong> (<code>localStorage</code>) gespeichert und niemals auf GitHub hochgeladen. Mit Key antwortet echtes <strong>Gemini 2.5 Flash</strong> als DCC-Spielleiter &amp; liest über <strong>Gemini TTS (Algieba)</strong> vor!
-          </div>
+          <div class="font-bold text-sky-300">🤖 Optional: Gemini Live-SL &amp; Hörbuch-TTS</div>
+          <div class="text-slate-400 text-[10px]">Bleibt nur lokal in deinem Browser (<code>localStorage</code>). Ohne Key laufen Story-Meilensteine mit echten vorproduzierten Hörbuch-Clips.</div>
           <div class="flex gap-1.5">
-            <input id="gemini-key-inp" type="password" placeholder="AIza... (optionaler Gemini API-Key)" class="flex-1 px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
+            <input id="gemini-key-inp" type="password" placeholder="AIza... (optional)" class="flex-1 px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
             <button id="btn-save-key" class="game-btn px-2.5 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">Speichern</button>
             <button id="btn-clear-key" class="px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] cursor-pointer">Löschen</button>
           </div>
         </div>
 
-        <!-- CHAT MESSAGES -->
         <div id="chat-feed" class="flex-1 overflow-y-auto chat-scroll space-y-2.5 pr-1 text-xs"></div>
 
-        <!-- CHAT INPUT + VOICE -->
         <div class="pt-2 border-t border-[#24334b] space-y-1.5">
           <div class="flex gap-1.5">
-            <button id="chat-voice" class="game-btn px-2.5 py-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-sm cursor-pointer" title="Spracheingabe (Deutsch)">🎤</button>
+            <button id="chat-voice" class="game-btn px-2.5 py-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-sm cursor-pointer" title="Spracheingabe">🎤</button>
             <input id="chat-input" type="text" placeholder="Was tust oder sagst du? (Schreiben oder 🎤 sprechen)..." class="flex-1 px-3 py-2 rounded-lg bg-[#090d14] border border-[#283852] focus:border-sky-400 outline-none text-xs text-white" />
             <button id="chat-send" class="game-btn px-3.5 py-2 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">Senden</button>
           </div>
           <div class="flex flex-wrap gap-1 text-[10px]">
-            <button data-qchat="Ich schaue mich genau an meinem Standort um und suche etwas Nützliches." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">👀 Umsehen</button>
-            <button data-qchat="Ich prüfe meinen Begleiter und meine Ausrüstung." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">🎒 Ausrüstung</button>
+            <button data-qchat="Ich schaue mich genau um und suche nach Besonderheiten." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">👀 Genau umsehen</button>
+            <button data-qchat="Ich prüfe meinen Begleiter und meine Ausrüstung." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">🎒 Status</button>
             <button data-qchat="Ich mache eine spektakuläre Aktion für die Zuschauer!" class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-amber-400 text-amber-300 cursor-pointer">🔥 Show-Moment</button>
           </div>
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: CRAWLER HUD (MAP, GUIDE, COMIC, BAG) -->
+      <!-- RIGHT: CRAWLER HUD -->
       <div id="hud-pane" class="hidden lg:block lg:col-span-7 space-y-2.5">
         <nav class="flex flex-wrap gap-1.5 text-xs">
           <button data-tab="map" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-bold bg-gradient-to-b from-sky-400 to-sky-500 text-[#071320] border border-sky-300 cursor-pointer">🗺️ Karte</button>
-          <button data-tab="guide" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer">🎓 Tutorial-Guide</button>
-          <button data-tab="comic" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer">📖 Graphic Novel</button>
-          <button data-tab="bag" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer">🎒 Beutel &amp; Viewer</button>
+          <button data-tab="comic" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer">📖 Graphic Novel (<span id="comic-count">0</span>)</button>
+          <button data-tab="bag" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer">🎒 Beutel &amp; Beziehungen</button>
+          <button id="tab-guide-btn" data-tab="guide" class="hidden tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/60 cursor-pointer">🎓 Safe-Room Guide</button>
         </nav>
 
-        <!-- TAB 1: MAP -->
+        <!-- TAB 1: MAP (STARTS AT SURFACE -> SWITCHES TO FLOOR 1 AFTER STAIRS!) -->
         <section data-section="map" class="game-panel rounded-xl p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-extrabold text-white">🗺️ Ebene 1: Hohlblock-Labyrinth</h2>
+            <h2 id="map-title" class="text-sm font-extrabold text-white">🌍 Oberflächen-Karte · Dein Umfeld</h2>
             <div class="flex items-center gap-1 text-[11px]">
               <button id="zoom-out" class="game-btn px-2 py-0.5 rounded bg-[#0d1523] border border-[#283852] cursor-pointer">➖</button>
               <span id="zoom-label" class="font-mono text-[10px] w-10 text-center text-slate-400">100%</span>
@@ -168,59 +163,67 @@
           <div id="map-info" class="p-2.5 rounded-lg bg-[#0b101b] border border-[#283852] text-xs space-y-2"></div>
         </section>
 
-        <!-- TAB 2: TUTORIAL GUIDE -->
+        <!-- TAB 2: GRAPHIC NOVEL (STARTS EMPTY & FILLS ORGANICALLY!) -->
+        <section data-section="comic" class="game-panel rounded-xl p-4 space-y-3 text-xs" style="display:none">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-white">📖 GRAPHIC NOVEL · DEINE CHRONIK</h2>
+            <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 font-mono text-[10px] text-amber-400">Highlight-Show</span>
+          </div>
+          <div id="comic-grid" class="p-3 rounded-lg bg-slate-200/5 border border-slate-700 space-y-2.5"></div>
+        </section>
+
+        <!-- TAB 3: BAG, RELATIONSHIPS & VIEWERS -->
+        <section data-section="bag" class="game-panel rounded-xl p-4 space-y-3 text-xs" style="display:none">
+          <h2 class="text-sm font-extrabold text-white">🎒 Beutel, Kontakte &amp; Zuschauer</h2>
+          <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">👁️ Zuschauer &amp; Box-Qualität</span>
+              <span id="viewer-tier-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px]">Noch kein Feed</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <div class="font-mono font-bold text-sm"><span id="viewer-count">0</span> <span class="text-[10px] text-slate-400 font-normal">Zuschauer</span> <span id="viewer-delta" class="text-[10px]"></span></div>
+              <div id="viewer-next" class="text-[10px] font-mono text-slate-400">Nächste Stufe: 250</div>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div id="viewer-bar" class="h-full bg-sky-400 transition-all" style="width:0%"></div></div>
+            <div id="viewer-ticker" class="text-[11px] text-slate-300">💬 Der galaktische Live-Feed startet, sobald du den Dungeon betrittst.</div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
+            <strong class="text-white">👥 Begegnungen &amp; Einstellungen</strong>
+            <div id="rel-list" class="text-slate-400 text-[11px]">Noch niemandem begegnet.</div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-2">
+            <div class="flex items-center justify-between">
+              <strong class="text-white">🎁 Lootboxen (<span id="box-count">0</span>)</strong>
+              <button id="btn-open-box" class="game-btn px-2.5 py-1 rounded bg-amber-400 text-[#111827] font-bold text-[10px] cursor-pointer">🎁 Box öffnen</button>
+            </div>
+            <div id="box-result" class="text-[11px] text-slate-400">Noch keine Lootboxen im Gepäck.</div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
+            <strong class="text-white">📦 Inventar &amp; Aussehen</strong>
+            <div id="look-summary" class="text-[11px] text-sky-300 italic"></div>
+            <ul id="bag-list" class="space-y-1 text-slate-300"></ul>
+          </div>
+        </section>
+
+        <!-- TAB 4: SAFE-ROOM TUTORIAL GUIDE (ONLY VISIBLE IN SAFE ROOMS!) -->
         <section data-section="guide" class="game-panel rounded-xl p-4 space-y-3 text-xs" style="display:none">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-white">🎓 Tutorial-Raum #1-01 · Game Guide</h2>
-            <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 font-mono text-[10px] text-emerald-400">Alles erfragbar</span>
+            <h2 class="text-sm font-extrabold text-white">🎓 Safe-Room Game Guide</h2>
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 font-mono text-[10px] text-emerald-400">Nur in Safe Rooms verfügbar</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
             <button data-q="combat" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">⚔️ Kampf &amp; 2W10</button>
             <button data-q="wounds" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">🩸 Wundstufen</button>
-            <button data-q="map" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">🗺️ Karte &amp; Grinden</button>
-            <button data-q="views" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">👁️ Zuschauer</button>
-            <button data-q="stunts" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">✨ Stunts</button>
-            <button data-q="stasis" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">⏳ Stasis</button>
+            <button data-q="map" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">🗺️ Karte &amp; Geheimnisse</button>
+            <button data-q="views" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">👁️ Zuschauer &amp; Boxen</button>
+            <button data-q="stunts" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">✨ Kreative Stunts</button>
+            <button data-q="stasis" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">⏳ Treppe &amp; Stasis</button>
           </div>
           <div id="guide-answer" class="p-3 rounded-lg bg-[#0d1523] border border-sky-400/40 text-slate-200 leading-relaxed">
-            Klicke ein Thema an — die Antwort des Game Guides erscheint hier und auch direkt im Story-Chat!
-          </div>
-        </section>
-
-        <!-- TAB 3: GRAPHIC NOVEL -->
-        <section data-section="comic" class="game-panel rounded-xl p-4 space-y-3 text-xs" style="display:none">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-white">📖 GRAPHIC NOVEL · HIGHLIGHT-CHRONIK</h2>
-            <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 font-mono text-[10px] text-amber-400">Highlight-Show</span>
-          </div>
-          <div id="comic-grid" class="p-2.5 rounded-lg bg-slate-200/10 border border-slate-700 space-y-2.5"></div>
-        </section>
-
-        <!-- TAB 4: BAG & VIEWERS -->
-        <section data-section="bag" class="game-panel rounded-xl p-4 space-y-3 text-xs" style="display:none">
-          <h2 class="text-sm font-extrabold text-white">🎒 Beutel, Lootboxen &amp; Zuschauer-Rang</h2>
-          <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">👁️ Zuschauer &amp; Fan-Box-Stufe</span>
-              <span id="viewer-tier-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px]">Unter dem Radar</span>
-            </div>
-            <div class="flex items-baseline justify-between">
-              <div class="font-mono font-bold text-sm"><span id="viewer-count">24</span> <span class="text-[10px] text-slate-400 font-normal">Zuschauer</span> <span id="viewer-delta" class="text-[10px]"></span></div>
-              <div id="viewer-next" class="text-[10px] font-mono text-slate-400">Nächste Stufe: 250</div>
-            </div>
-            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div id="viewer-bar" class="h-full bg-sky-400 transition-all" style="width:10%"></div></div>
-            <div id="viewer-ticker" class="text-[11px] text-slate-300">💬 Frisch auf Ebene 1 gelandet — erste neugierige Zuschauer schalten rein.</div>
-          </div>
-          <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-2">
-            <div class="flex items-center justify-between">
-              <strong class="text-white">🎁 Lootboxen (<span id="box-count">1</span>)</strong>
-              <button id="btn-open-box" class="game-btn px-2.5 py-1 rounded bg-amber-400 text-[#111827] font-bold text-[10px] cursor-pointer">🎁 Box öffnen</button>
-            </div>
-            <div id="box-result" class="text-[11px] text-slate-400">Du hast eine Start-Bronzebox im Gepäck!</div>
-          </div>
-          <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
-            <strong class="text-white">📦 Gesammelter Loot &amp; Vorräte</strong>
-            <ul id="bag-list" class="space-y-1 text-slate-300"></ul>
+            Hier im Safe Room kannst du in aller Ruhe jede Grundmechanik erfragen.
           </div>
         </section>
       </div>
@@ -229,33 +232,51 @@
 
   <script>
     // === STATE ===
-    let GAME_PHASE = "surface"; // "surface" -> "surface_ready" -> "floor1"
+    let GAME_PHASE = "surface_init"; // surface_init -> surface_explore -> floor1
     const PLAYER = {
-      name: "Überlebender", role: "", companion: "", startPlace: "",
+      name: "Überlebender", role: "", companion: "", startPlace: "", appearance: "", photoDataUrl: "",
       lvl: 1, xp: 0, nextXp: 150, hp: 24, maxHp: 24, mp: 16, maxMp: 16,
-      vtd: 13, rw: 2, atk: 6, gold: 15, potions: 2, boxes: 1, bronzeBosses: 0, silverBosses: 0,
-      bag: ["🔦 Taschenlampe", "📱 Smartphone (ohne Netz)", "🧪 2× Kleiner Heiltrank (+12 HP)", "🔍 Analyse-Linse (ab Ebene 1)"]
+      vtd: 13, rw: 1, atk: 5, gold: 0, potions: 1, boxes: 0, bronzeBosses: 0, silverBosses: 0,
+      bag: ["🔦 Taschenlampe", "📱 Smartphone (kein Netz)", "🧪 1× Notfall-Verband (+12 HP)"]
     };
+    const RELATIONS = []; // { name, status, tone, detail }
+    const COMIC_PANELS = []; // STARTS EMPTY!
     const VIEWER_TIERS = [
       { min: 25000, name: "🟣 Platin-Sponsor-Box" }, { min: 5000, name: "🟡 Gold-Sponsor-Box" },
       { min: 1000, name: "⚪ Silber-Fan-Box" }, { min: 250, name: "🟤 Bronze-Fan-Box" }, { min: 0, name: "Unter dem Radar" }
     ];
-    const VIEWER = { views: 24, grindStreak: 0, lastDelta: 0, ticker: "💬 Frisch auf Ebene 1 gelandet — erste neugierige Zuschauer schalten rein." };
-    const COMIC_PANELS = [
-      { img: "assets/christian.jpg", cap: "TAG 1 · EBENE 1 · TUTORIAL-RAUM #1-01", left: "Christian: „Bleib dicht bei mir, Benni.“", right: "Guide: „Viel Glück da draußen.“" },
-      { img: "assets/korridor.jpg", cap: "HOHLBLOCK-KORRIDOR · ERSTE GEFAHR", left: "Christian: „Da vorn bewegt sich was!“", right: "" }
-    ];
+    const VIEWER = { views: 0, grindStreak: 0, lastDelta: 0, ticker: "💬 Der galaktische Live-Feed startet, sobald du den Dungeon betrittst." };
     const BASE_ACTIONS = [
-      { kind:"shoot", icon:"🔫", label:"Schuss" }, { kind:"melee", icon:"⚔️", label:"Angriff" },
-      { kind:"spell", icon:"🌿", label:"Zauber" }, { kind:"analyze", icon:"🔍", label:"Analyse" },
-      { kind:"defend", icon:"🛡️", label:"Deckung" }, { kind:"item", icon:"🧪", label:"Trank" }
+      { kind:"shoot", icon:"🔫", label:"Schuss/Wurf" }, { kind:"melee", icon:"⚔️", label:"Angriff" },
+      { kind:"spell", icon:"🌿", label:"Spezial" }, { kind:"analyze", icon:"🔍", label:"Analyse" },
+      { kind:"defend", icon:"🛡️", label:"Deckung" }, { kind:"item", icon:"🧪", label:"Heilen" }
     ];
-    const MAP_DATA = {
+
+    // === TWO MAPS: 1) SURFACE MAP (START) -> 2) FLOOR 1 MAP (AFTER DESCENT) ===
+    const SURFACE_MAP = {
+      current: "S1", remainingSec: 60 * 60,
+      nodes: [
+        { id:"S1", x:140, y:175, label:"Dein Startort", type:"clear", searched:false, desc:"Hier stehst du mitten im Kollaps. Die Gebäude sind weg, kalter Wind zieht auf." },
+        { id:"S2", x:255, y:95,  label:"Trümmer & Fahrzeuge", type:"loot", searched:false, desc:"Aufgebrochene Autos und Trümmerhaufen — hier lassen sich Startgegenstände finden." },
+        { id:"S3", x:275, y:235, label:"Rufende Überlebende", type:"npc", talked:false, desc:"Zwei fremde Überlebende (Elena & Marko) streiten panisch — Dialog, Hilfe oder Konflikt möglich!" },
+        { id:"S4", x:155, y:70,  label:"Verlassenes Gebüsch", type:"pet", searched:false, desc:"Ein verängstigtes Tier jault leise zwischen umgestürzten Kisten." },
+        { id:"S5", x:425, y:165, label:"🪜 Dungeon-Treppe", type:"stairs", desc:"Eine bläulich leuchtende Treppe tief in den Boden. Warme Luft steigt auf — Abstieg zu Ebene 1!" }
+      ],
+      edges: [
+        { from:"S1", to:"S2", time:"3 Min.", dir:"NO", explored:true },
+        { from:"S1", to:"S3", time:"4 Min.", dir:"SO", explored:true },
+        { from:"S1", to:"S4", time:"3 Min.", dir:"N",  explored:false },
+        { from:"S2", to:"S5", time:"5 Min.", dir:"O",  explored:false },
+        { from:"S3", to:"S5", time:"5 Min.", dir:"NO", explored:false }
+      ]
+    };
+
+    const FLOOR1_MAP = {
       current: "E1", remainingSec: 72 * 3600,
       nodes: [
-        { id:"E1", x:270, y:170, label:"Safe Room #1-01", type:"saferoom", grind:false, img:"assets/christian.jpg", desc:"Dein Tutorial-Raum. Kostenlos voll heilen & den Game Guide befragen." },
-        { id:"E2", x:145, y:170, label:"Pilz-Gärtnerei", type:"danger", grind:true, img:"assets/korridor.jpg", desc:"Feuchter Hohlblock-Sektor mit aktivem Boss → GRINDBAR! Leuchtende Sporen & Kobolde." },
-        { id:"E3", x:395, y:170, label:"Kegelbahn-Korridor", type:"danger", grind:true, img:"assets/e1_bosse.jpg", desc:"Verlassene Bowling-Halle im Beton-Labyrinth → GRINDBAR! Aktiver Bezirksboss." },
+        { id:"E1", x:270, y:170, label:"Safe Room #1-01", type:"saferoom", grind:false, searched:false, img:"assets/christian.jpg", desc:"Dein Tutorial-Safe-Room. Kostenlos voll heilen & den Game Guide befragen." },
+        { id:"E2", x:145, y:170, label:"Pilz-Gärtnerei", type:"danger", grind:true, searched:false, img:"assets/korridor.jpg", desc:"Feuchter Hohlblock-Sektor mit aktivem Boss → GRINDBAR! Brennbare Sporen & Kobolde." },
+        { id:"E3", x:395, y:170, label:"Kegelbahn-Korridor", type:"danger", grind:true, searched:false, img:"assets/e1_bosse.jpg", desc:"Verlassene Bowling-Halle im Beton-Labyrinth → GRINDBAR! Aktiver Bezirksboss." },
         { id:"E4", x:270, y:65,  label:"? Nord-Tunnel", type:"unknown", grind:false, desc:"Unerkundeter Hohlblock-Gang nach Norden." },
         { id:"E5", x:270, y:268, label:"? Süd-Schacht", type:"unknown", grind:false, desc:"Dunkler Versorgungsschacht nach Süden." },
         { id:"E6", x:48,  y:170, label:"? West-Sektor", type:"unknown", grind:false, desc:"Nebliger Gang hinter der Pilz-Gärtnerei." }
@@ -269,349 +290,361 @@
       ]
     };
 
+    function activeMap() { return GAME_PHASE === "floor1" ? FLOOR1_MAP : SURFACE_MAP; }
     const OPP = { N:"S", S:"N", O:"W", W:"O", NW:"SO", SO:"NW", NO:"SW", SW:"NO" };
-    const COLOR = { stairs:"#f59e0b", saferoom:"#10b981", clear:"#94a3b8", danger:"#ef4444", hub:"#38bdf8", unknown:"#94a3b8" };
+    const COLOR = { stairs:"#f59e0b", saferoom:"#10b981", clear:"#94a3b8", danger:"#ef4444", loot:"#38bdf8", npc:"#a78bfa", pet:"#10b981", secret:"#f59e0b", unknown:"#94a3b8" };
     const DIRS = [
       { dir:"N", dx:0, dy:-94 }, { dir:"S", dx:0, dy:94 }, { dir:"W", dx:-118, dy:0 }, { dir:"O", dx:118, dy:0 },
       { dir:"NW", dx:-98, dy:-76 }, { dir:"NO", dx:98, dy:-76 }, { dir:"SW", dx:-98, dy:76 }, { dir:"SO", dx:98, dy:76 }
     ];
-    const ZONE_NAMES = ["U-Bahn-Röhre", "Kobold-Zwinger", "Lagerhalle 7", "Pumpen-Kammer", "Kessel-Gang", "Säure-Bassin", "Beton-Kreuzung", "Alte Kantine", "Wartungs-Schacht", "Generator-Raum", "Treppen-Vorhalle", "Schrott-Depot"];
+    const ZONE_NAMES = ["U-Bahn-Röhre", "Kobold-Zwinger", "Lagerhalle 7", "Pumpen-Kammer", "Kessel-Gang", "Säure-Bassin", "Beton-Kreuzung", "Alte Kantine", "Wartungs-Schacht", "Generator-Raum"];
     let nextU = 7, zoneIdx = 0;
 
-    // === STORY CHAT & AUDIO NARRATOR ENGINE ===
+    // === CHAT & AUDIO ===
     const CHAT_HISTORY = [];
     let AUTO_TTS = false;
     let GEMINI_KEY = localStorage.getItem("dcc_gemini_key") || "";
+    let activeAudio = null;
 
     function updateAiModeUI() {
       const b = document.getElementById("ai-mode-badge");
-      if (GEMINI_KEY) {
-        b.textContent = "Modus: 🤖 Gemini 2.5 Flash Live-SL + Hörbuch-TTS";
-        b.className = "text-[10px] font-mono text-emerald-400";
-      } else {
-        b.textContent = "Modus: Eingebauter Erzähler (ohne API-Key)";
-        b.className = "text-[10px] font-mono text-slate-400";
-      }
+      b.textContent = GEMINI_KEY ? "Modus: 🤖 Gemini 2.5 Flash Live-SL + Hörbuch-TTS" : "Modus: Eingebauter Erzähler + Hörbuch-Clips";
+      b.className = GEMINI_KEY ? "text-[10px] font-mono text-emerald-400" : "text-[10px] font-mono text-slate-400";
     }
 
-    let activeAudio = null;
-    async function speakText(text, btnEl, presetAudioUrl = null) {
-      if (activeAudio) { activeAudio.pause(); activeAudio = null; }
-      if (presetAudioUrl) {
-        if (btnEl) btnEl.textContent = "🔈";
-        activeAudio = new Audio(presetAudioUrl);
-        activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Hörbuch"; activeAudio = null; };
-        activeAudio.play().catch(() => { if (btnEl) btnEl.textContent = "🎧 Hörbuch"; });
-        return;
-      }
-
-      const clean = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      if (!clean) return;
-      if (!GEMINI_KEY) {
-        if (btnEl) {
-          btnEl.textContent = "⚙️ Key nötig";
-          setTimeout(() => { btnEl.textContent = "🎧 TTS"; }, 2200);
-        }
-        return;
-      }
-
-      if (btnEl) btnEl.textContent = "⏳";
-      const models = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
-      for (const model of models) {
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken, atmosphärisch und ausdrucksstark auf Deutsch wie ein Hörbuchsprecher (Jeff-Hays-Stil):\n\n${clean.slice(0, 700)}` }] }],
-              generationConfig: {
-                responseModalities: ["AUDIO"],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } }
-              }
-            })
-          });
-          const data = await res.json();
-          const b64 = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (b64) {
-            const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-            const wav = pcmToWav(pcm, 24000, 1, 16);
-            const url = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
-            activeAudio = new Audio(url);
-            activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 TTS"; activeAudio = null; };
-            activeAudio.play();
-            if (btnEl) btnEl.textContent = "🔈";
-            return;
-          }
-        } catch (e) { console.warn("Gemini TTS retry:", model, e); }
-      }
-      if (btnEl) btnEl.textContent = "⚠️ TTS";
-    }
-
-    function pcmToWav(pcmBytes, sampleRate, channels, bitDepth) {
-      const buf = new ArrayBuffer(44 + pcmBytes.length);
-      const v = new DataView(buf);
+    function pcmToWav(pcmBytes, sr, ch, bits) {
+      const buf = new ArrayBuffer(44 + pcmBytes.length), v = new DataView(buf);
       const ws = (o, s) => { for (let i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); };
       ws(0,"RIFF"); v.setUint32(4, 36 + pcmBytes.length, true); ws(8,"WAVE"); ws(12,"fmt ");
-      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, channels, true);
-      v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * channels * bitDepth/8, true);
-      v.setUint16(32, channels * bitDepth/8, true); v.setUint16(34, bitDepth, true); ws(36,"data");
-      v.setUint32(40, pcmBytes.length, true);
-      new Uint8Array(buf, 44).set(pcmBytes);
-      return buf;
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * ch * bits/8, true);
+      v.setUint16(32, ch * bits/8, true); v.setUint16(34, bits, true); ws(36,"data");
+      v.setUint32(40, pcmBytes.length, true); new Uint8Array(buf, 44).set(pcmBytes); return buf;
+    }
+
+    async function speakText(text, btnEl, presetUrl = null) {
+      if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+      if (presetUrl) {
+        activeAudio = new Audio(presetUrl);
+        activeAudio.play().catch(()=>{});
+        return;
+      }
+      if (!GEMINI_KEY) {
+        if (btnEl) { btnEl.textContent = "⚙️ Key nötig"; setTimeout(() => btnEl.textContent = "🎧 TTS", 2000); }
+        return;
+      }
+      const clean = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      if (btnEl) btnEl.textContent = "⏳";
+      for (const model of ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"]) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken, atmosphärisch und ausdrucksstark auf Deutsch wie ein Hörbuchsprecher (Jeff-Hays-Stil):\n\n${clean.slice(0, 700)}` }] }],
+              generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } }
+            })
+          });
+          const b64 = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+          if (b64) {
+            const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+            activeAudio = new Audio(URL.createObjectURL(new Blob([pcmToWav(pcm, 24000, 1, 16)], { type: "audio/wav" })));
+            activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 TTS"; activeAudio = null; };
+            activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
+          }
+        } catch {}
+      }
+      if (btnEl) btnEl.textContent = "⚠️ TTS";
     }
 
     function addChatMessage(role, speaker, htmlText, autoSpeak = false, presetAudioUrl = null) {
       const feed = document.getElementById("chat-feed");
       const wrap = document.createElement("div");
-      const isUser = role === "user";
-      const isAi = role === "system-ai";
+      const isUser = role === "user", isAi = role === "system-ai";
       wrap.className = isUser
         ? "ml-8 p-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-100"
         : (isAi ? "mr-4 p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/60 text-rose-100"
                 : "mr-4 p-2.5 rounded-xl bg-[#0d1523] border border-[#2b3c58] text-slate-200");
-
       const speakBtnId = "sp-" + Math.random().toString(36).slice(2, 8);
-      const audioBtnLabel = presetAudioUrl ? "🎧 Hörbuch" : (GEMINI_KEY ? "🎧 TTS" : "⚙️ TTS-Key");
-      const audioPlayerHtml = presetAudioUrl
-        ? `<div class="mt-2"><audio controls preload="metadata" src="${presetAudioUrl}" class="w-full h-8 rounded opacity-95"></audio></div>`
-        : "";
-      wrap.innerHTML = `
-        <div class="flex items-center justify-between gap-2 mb-1">
+      const audioPlayerHtml = presetAudioUrl ? `<div class="mt-2"><audio controls preload="metadata" src="${presetAudioUrl}" class="w-full h-8 rounded"></audio></div>` : "";
+      wrap.innerHTML = `<div class="flex items-center justify-between gap-2 mb-1">
           <span class="text-[10px] font-mono font-bold uppercase ${isUser ? 'text-sky-300' : (isAi ? 'text-rose-400' : 'text-amber-400')}">${speaker}</span>
-          ${!isUser && !presetAudioUrl ? `<button id="${speakBtnId}" class="px-1.5 py-0.5 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 text-[10px] cursor-pointer" title="Mit Gemini-Hörbuchstimme vorlesen">${audioBtnLabel}</button>` : ""}
-        </div>
-        <div class="leading-relaxed space-y-1">${htmlText}</div>${audioPlayerHtml}`;
-      feed.appendChild(wrap);
-      feed.scrollTop = feed.scrollHeight;
-
+          ${!isUser && !presetAudioUrl ? `<button id="${speakBtnId}" class="px-1.5 py-0.5 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 text-[10px] cursor-pointer">${GEMINI_KEY ? '🎧 TTS' : '⚙️ TTS-Key'}</button>` : ""}
+        </div><div class="leading-relaxed space-y-1">${htmlText}</div>${audioPlayerHtml}`;
+      feed.appendChild(wrap); feed.scrollTop = feed.scrollHeight;
       const spBtn = document.getElementById(speakBtnId);
       if (spBtn) spBtn.addEventListener("click", () => speakText(htmlText, spBtn, presetAudioUrl));
       if (!isUser && autoSpeak && AUTO_TTS && (presetAudioUrl || GEMINI_KEY)) speakText(htmlText, spBtn, presetAudioUrl);
-
       CHAT_HISTORY.push({ role: isUser ? "user" : "model", text: htmlText.replace(/<[^>]+>/g, " ").trim() });
     }
 
-    async function startSurfaceStory(name, role, companion, place) {
+    function addComicPanel(img, cap, left, right, isAi = false) {
+      COMIC_PANELS.push({ img, cap, left, right, isAi });
+      renderComic();
+    }
+
+    function renderComic() {
+      document.getElementById("comic-count").textContent = COMIC_PANELS.length;
+      const grid = document.getElementById("comic-grid");
+      if (!COMIC_PANELS.length) {
+        grid.innerHTML = `<div class="text-center py-8 text-slate-400 space-y-1.5">
+          <div class="text-3xl opacity-50">📖</div>
+          <div class="font-semibold text-slate-300">Deine Graphic Novel ist noch leer.</div>
+          <div class="text-[11px] max-w-sm mx-auto">Sobald deine Geschichte startet und Schlüsselmomente passieren (Einstieg, Konflikte, Abstieg, Bosse), füllt sich diese Seite automatisch mit Highlight-Panels!</div>
+        </div>`;
+        return;
+      }
+      grid.innerHTML = COMIC_PANELS.map(p => `
+        <div class="comic-frame rounded relative h-44 w-full">
+          <img src="${p.img}" alt="${p.cap}" class="w-full h-full object-cover"/>
+          <span class="comic-caption px-2 py-0.5 rounded-sm absolute top-2 left-2">${p.cap}</span>
+          ${p.left ? `<div class="comic-bubble absolute bottom-2 left-2">${p.left}</div>` : ""}
+          ${p.right ? `<div class="${p.isAi ? 'comic-ai-box' : 'comic-bubble'} absolute bottom-2 right-2">${p.right}</div>` : ""}
+        </div>`).join("");
+    }
+
+    function setRelation(name, status, tone, detail) {
+      const ex = RELATIONS.find(r => r.name === name);
+      if (ex) { ex.status = status; ex.tone = tone; ex.detail = detail; }
+      else RELATIONS.push({ name, status, tone, detail });
+      syncHeader();
+    }
+
+    // === PROLOG SETUP ===
+    function completeProlog(name, role, companion, place, appearance, photoUrl) {
       PLAYER.name = name || "Christian";
-      PLAYER.role = role || "Alltags-Überlebender";
+      PLAYER.role = role || "Überlebender";
       PLAYER.companion = companion || "";
       PLAYER.startPlace = place || "Auf der Straße im Wohnviertel";
-      GAME_PHASE = "surface_ready";
+      PLAYER.appearance = appearance || "";
+      PLAYER.photoDataUrl = photoUrl || "";
+      GAME_PHASE = "surface_explore";
 
-      // Passendes Start-Item je nach Ort
-      const pl = PLAYER.startPlace.toLowerCase();
-      let startItem = "🔧 Schwere Metallstange (+6 | 1W6+2)";
-      if (/garten|haus|garage|werkstatt|keller/.test(pl)) startItem = "🔨 Schwerer Hammer & Werkzeuggürtel (+6 | 1W6+3)";
-      else if (/supermarkt|laden|einkauf|markt/.test(pl)) startItem = "🔪 Küchenmesser & voller Rucksack (+6 | 1W6+2)";
-      else if (/park|wald|hund|feld/.test(pl)) startItem = "🔦 Schwere Metall-Taschenlampe & Leine (+6 | 1W6+2)";
-      else if (/auto|parkplatz|straße|bahnhof/.test(pl)) startItem = "🔧 Radkreuz / Brechstange aus dem Kofferraum (+6 | 1W6+3)";
-      PLAYER.bag.unshift(startItem);
+      SURFACE_MAP.nodes[0].label = PLAYER.startPlace.slice(0, 20);
+      SURFACE_MAP.nodes[0].desc = `Dein Startort an der Oberfläche (${PLAYER.startPlace}). Alles Überdachte ist verschwunden — durchsuche die Umgebung oder lauf zur Treppe!`;
+
+      if (PLAYER.photoDataUrl) {
+        const img = document.getElementById("hdr-portrait");
+        img.src = PLAYER.photoDataUrl; img.classList.remove("hidden");
+        document.getElementById("hdr-portrait-fallback").classList.add("hidden");
+      } else {
+        const img = document.getElementById("hdr-portrait");
+        img.src = "assets/christian.jpg"; img.classList.remove("hidden");
+        document.getElementById("hdr-portrait-fallback").classList.add("hidden");
+      }
+      if (PLAYER.companion) setRelation(PLAYER.companion, "💚 Treuer Begleiter", "text-emerald-400", "Weicht dir nicht von der Seite.");
 
       document.getElementById("hdr-name").innerHTML = `${PLAYER.name} <span class="text-xs font-normal text-slate-400">· ${PLAYER.role}${PLAYER.companion ? ' &amp; ' + PLAYER.companion : ''}</span>`;
       syncHeader();
+      fitAll();
+      renderMap("S1");
 
-      addChatMessage("user", `🧑 ${PLAYER.name}`, `Ich bin <strong>${PLAYER.name}</strong> (${PLAYER.role}${PLAYER.companion ? ', bei mir: ' + PLAYER.companion : ''}). Mein Standort: <strong>${PLAYER.startPlace}</strong>.`);
+      // Erstes Graphic-Novel-Panel anlegen!
+      addComicPanel(
+        PLAYER.photoDataUrl || "assets/christian.jpg",
+        `PROLOG · ${PLAYER.startPlace.toUpperCase()}`,
+        `${PLAYER.name}: „Was zum Teufel ist gerade passiert?!“`,
+        PLAYER.appearance ? `Aussehen: ${PLAYER.appearance.slice(0, 32)}` : (PLAYER.companion ? `Bei dir: ${PLAYER.companion}` : "Die Welt kollabiert…")
+      );
 
-      let sceneHtml = "";
-      if (GEMINI_KEY) {
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `Erzähle auf Deutsch (4-6 atmosphärische Sätze, Dungeon-Crawler-Carl-Stil, düster & packend) den Moment des Welt-Kollapses genau für diesen Spieler: Name "${PLAYER.name}", Beruf/Rolle "${PLAYER.role}", Begleiter "${PLAYER.companion || 'allein'}", Standort "${PLAYER.startPlace}". Alle Gebäude brechen in sich zusammen, Kälte bricht herein, und genau 15 Meter vor ihm öffnet sich im Boden die bläulich leuchtende Treppe in den Welt-Dungeon. Er schnappt noch "${startItem}". Ende offen mit der Entscheidung, ob er die Treppe hinabsteigt.` }] }]
-            })
-          });
-          const data = await res.json();
-          const t = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (t) sceneHtml = t.replace(/\n/g, "<br/>");
-        } catch {}
-      }
-      if (!sceneHtml) {
-        sceneHtml = `Eben noch war alles normal bei <strong>${PLAYER.startPlace}</strong> — dann zerreißt das blaue Flackern die Nacht. Binnen zwei Sekunden sacken alle Gebäude rund um <strong>${PLAYER.startPlace}</strong> lautlos in sich zusammen und verschwinden in einer Staubwolke. Eiskalte Luft fällt über das leere Feld herein.${PLAYER.companion ? ` <strong>${PLAYER.companion}</strong> drückt sich eng an dein Bein.` : ""} Aus Reflex greifst du nach dem Nächsten, was noch daliegt: <strong>${startItem}</strong>.<br/><br/>Fünfzehn Meter vor dir reißt der Boden auf. Eine breite, bläulich schimmernde Treppe führt steil hinab in die Wärme der Tiefe — während über dir die fremde Stimme dröhnt: <em>„Die Oberfläche wird unbewohnbar. Steigt hinab… oder erfriert.“</em>`;
-      }
+      addChatMessage("user", `🧑 ${PLAYER.name}`, `Ich bin <strong>${PLAYER.name}</strong> (${PLAYER.role}${PLAYER.companion ? ', Begleiter: ' + PLAYER.companion : ''}). Standort: <strong>${PLAYER.startPlace}</strong>.${PLAYER.appearance ? `<br/><span class="text-[10px] text-sky-200">Aussehen: ${PLAYER.appearance}</span>` : ""}`);
 
-      addChatMessage("narrator", `🎙️ Erzähler · ${PLAYER.startPlace}`, sceneHtml + `<div class="mt-2.5"><button id="btn-descend-e1" class="game-btn px-3 py-1.5 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🪜 Die Treppe in Ebene 1 hinabsteigen</button></div>`, true);
-      document.getElementById("btn-descend-e1")?.addEventListener("click", descendToFloor1);
+      addChatMessage("narrator", `🎙️ Erzähler · ${PLAYER.startPlace}`,
+        `Eben noch war alles normal bei <strong>${PLAYER.startPlace}</strong> — dann sacken alle Gebäude rundherum lautlos in sich zusammen. Schneidende Kälte fällt über das offene Feld herein.${PLAYER.companion ? ` <strong>${PLAYER.companion}</strong> drückt sich eng an dich.` : ""}<br/><br/>
+        <strong>🗺️ Deine Oberflächen-Karte ist jetzt aktiv:</strong> Du siehst in der Nähe <em>Trümmer &amp; Fahrzeuge</em> (Startitems), <em>rufende Überlebende</em> (erste Begegnung/Konflikt), ein <em>verlassenes Gebüsch</em> und im Osten die <strong>🪜 bläulich leuchtende Dungeon-Treppe</strong>. Klicke dich über die Karte oder schreib frei in den Chat!<br/><strong>Was tust du?</strong>`, true);
     }
 
     function descendToFloor1() {
       if (GAME_PHASE === "floor1") return;
       GAME_PHASE = "floor1";
       document.getElementById("hdr-phase-badge").textContent = "EBENE 1 · HOHLBLOCK-LABYRINTH";
-      syncHeader();
-      renderMap("E1");
-      addChatMessage("system-ai", "🎺 SYSTEM-KI · WILLKOMMEN AUF EBENE 1!", `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir erstreckt sich ein riesiges graues Hohlblock-Labyrinth — und direkt vor dir leuchtet das grüne Schild von <strong>Safe Room #1-01</strong>.<br/><em>„Willkommen im Welt-Dungeon, ${PLAYER.name}! 72 Stunden bis zum Kollaps. Deine Chancen stehen miserabel — aber die ganze Galaxis schaut zu!“</em><br/><span class="text-amber-300">🗺️ Die interaktive Ebene-1-Karte ist jetzt freigeschaltet!</span>`, true, "assets/audio/descent_e1.wav");
+      document.getElementById("hdr-phase-badge").className = "px-1.5 py-0.5 rounded bg-sky-400/15 border border-sky-400/40 text-[10px] font-mono font-bold text-sky-400";
+      document.getElementById("timer-label").textContent = "Ebene 1 · Kollaps";
+      document.getElementById("collapse-timer").className = "text-sm font-mono font-extrabold tabular-nums text-emerald-400";
+      document.getElementById("map-title").textContent = "🗺️ Ebene 1: Hohlblock-Labyrinth";
+      PLAYER.boxes++;
+      PLAYER.bag.push("🔍 Analyse-Linse (System-Grundausstattung)");
+      updateViews(24, "👁️ Der galaktische Live-Feed startet auf Ebene 1 (+24 Zuschauer)!");
+      addComicPanel("assets/e1_treppe.jpg", "ABSTIEG · EBENE 1 (72:00:00)", `${PLAYER.name}: „Kein Zurück mehr.“`, "🎺 KI: „Willkommen im Dungeon!“", true);
+      syncHeader(); fitAll(); renderMap("E1");
+      addChatMessage("system-ai", "🎺 SYSTEM-KI · WILLKOMMEN AUF EBENE 1!",
+        `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir öffnet sich ein riesiges Hohlblock-Labyrinth — direkt vor dir blinkt <strong>Safe Room #1-01</strong> (+1 Start-Bronzebox &amp; Analyse-Linse!).<br/>
+        <em>„Willkommen im Welt-Dungeon, ${PLAYER.name}! 72 Stunden bis zum Kollaps. Deine Chancen stehen miserabel — aber die ganze Galaxis schaut zu!“</em><br/>
+        <span class="text-emerald-300">🎓 Du stehst in einem Safe Room: Der <strong>Safe-Room Guide</strong>-Tab ist jetzt freigeschaltet!</span>`, true, "assets/audio/descent_e1.wav");
     }
 
-    let SURFACE_LOOTED = false;
-    function getSurfaceLookHtml() {
-      const place = PLAYER.startPlace || "dein Standort an der Oberfläche";
-      const pl = place.toLowerCase();
-      let obj = "einen <strong>aufgebrochenen Kofferraum</strong> eines verlassenen Kleinwagens (innen schimmern eine Warnweste, ein Verbandskasten und ein Abschleppseil)";
-      if (/park|wald|wiese|feld|fluss/.test(pl)) obj = "eine umgekippte <strong>Parkbank mit einem verlassenen Wanderrucksack</strong> (darin rascheln Wasserflaschen, ein Feuerzeug und eine Regenjacke)";
-      else if (/supermarkt|laden|einkauf|markt|shop/.test(pl)) obj = "einen <strong>umgestürzten Einkaufswagen</strong> zwischen Trümmern (Konserven, eine Packung Batterien, ein Küchenmesser und ein Feuerzeug liegen verstreut)";
-      else if (/garten|haus|wohnung|balkon|keller|garage/.test(pl)) obj = "die <strong>eingestürzte Gartenhütte / Garage</strong> neben dir (zwischen Holzbrettern liegen ein Benzinkanister-Rest, Arbeitshandschuhe, Klebeband und ein Verbandskasten)";
-      return `<strong>🔍 Du schaust dich genau bei „${place}“ um:</strong><br/>
-        • <strong>Direkt in Reichweite:</strong> ${SURFACE_LOOTED ? 'Die brauchbaren Sachen hast du hier bereits eingesackt.' : obj}.<br/>
-        • <strong>40 Meter entfernt im Staub:</strong> Zwei panische <strong>Überlebende</strong> schreien durcheinander und starren ungläubig in den leeren Nachthimmel.<br/>
-        • <strong>Die Umgebung:</strong> Alles Überdachte ist wie abgeschnitten verschwunden; ein schneidend kalter Wind zieht auf.<br/>
-        • <strong>15 Meter vor dir:</strong> Die <strong>bläulich leuchtende Treppe</strong> in den Dungeon — aus der Tiefe steigt warme, feuchte Luft auf.<br/>
-        <span class="text-slate-400">Was willst du damit anstellen? (z. B. etwas einpacken, die Überlebenden rufen oder die Treppe hinabsteigen?)</span>`;
+    // === RARE SECRET ROLL (15% CHANCE ON SEARCH / LOOK) ===
+    function rollRareSecret(node, map) {
+      if (node.secretChecked) return "";
+      node.secretChecked = true;
+      if (Math.random() > 0.16) return ""; // Selten (~16 %)!
+      if (Math.random() < 0.55) {
+        PLAYER.gold += 35; PLAYER.boxes++;
+        syncHeader();
+        return `<div class="mt-1.5 p-2 rounded bg-amber-400/15 border border-amber-400/60 text-amber-300">✨ <strong>SELTENER FUND!</strong> Hinter einem losen Stein entdeckst du eine <strong>versteckte Truhe</strong> (+35 Gold &amp; +1 Bonus-Lootbox)!</div>`;
+      } else {
+        const sid = "SEC" + (nextU++);
+        map.nodes.push({ id: sid, x: node.x + 85, y: node.y - 78, label: "🗝️ Geheimgang", type: "secret", grind: false, searched: false, desc: "Ein schmaler, geheimer Wartungsschacht mit seltener Beute!" });
+        map.edges.push({ from: node.id, to: sid, time: "5 Min.", dir: "NO", explored: false });
+        renderMap(node.id);
+        return `<div class="mt-1.5 p-2 rounded bg-amber-400/15 border border-amber-400/60 text-amber-300">🗝️ <strong>GEHEIMGANG ENTDECKT!</strong> Du erkennst eine verborgene Luke in der Wand — ein neuer geheimer Pfad ist jetzt auf deiner Karte!</div>`;
+      }
     }
 
-    function getFloor1LookHtml(node) {
-      if (node.id === "E1" || node.type === "saferoom") {
-        return `<strong>🔍 Du schaust dich genau in „${node.label}“ um:</strong><br/>
-          • <strong>Rechts an der Betonwand:</strong> Ein flackerndes grünes <strong>System-Terminal</strong> (zeigt noch 14,2 % verbleibende Menschheit) und eine kleine Metall-Werkbank.<br/>
-          • <strong>In der Mitte:</strong> Zwei schlichte Feldbetten, ein Trinkwasser-Spender und dein <strong>Game Guide</strong>, der dich hinter einem Klapptisch abwartend mustert.<br/>
-          • <strong>An der schweren Stahltür:</strong> Ein kleiner Spion hinaus in den nebligen Hohlblock-Korridor.<br/>
-          <span class="text-slate-400">Was tust du?</span>`;
+    // === SURFACE TUTORIAL COMBAT (PROVOZIERTER KONFLIKT) ===
+    function startSurfaceTutorialFight(container) {
+      const foe = { name: "Panischer Plünderer (Marko)", hp: 18, maxHp: 18, vtd: 12, atk: 4 };
+      const st = { rd: 1, over: false, logs: ["💡 <em>KAMPF-TUTORIAL: Wähle eine Taste! Du würfelst <strong>2W10 + ATK</strong> gegen die Gegner-VTD (12). Deckung gibt +4 VTD &amp; ½ Schaden.</em>"] };
+      addChatMessage("narrator", "⚔️ KONFLIKT · KAMPF-TUTORIAL", `Marko reißt eine Eisenstange hoch: <em>„Bleib weg von meinen Sachen!“</em> — Ein kurzer Kampf bricht aus! Probier rechts im Karten-Panel die Kampftasten aus (<code>2W10 + ATK vs. VTD</code>).`, true);
+
+      container.querySelector(".action-box")?.remove();
+      const box = document.createElement("div");
+      box.className = "action-box p-3 rounded-lg bg-[#121a28] border-2 border-amber-400/80 space-y-2 text-xs";
+      box.innerHTML = `<div class="font-bold text-amber-300">⚔️ Tutorial-Kampf: ${foe.name}</div>
+        <div id="tf-bar" class="text-[10px] font-mono"></div>
+        <div id="tf-log" class="space-y-1 text-[11px] max-h-28 overflow-y-auto"></div>
+        <div id="tf-btns" class="flex flex-wrap gap-1.5">
+          <button data-tf="atk" class="game-btn px-2.5 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Angriff (2W10+${PLAYER.atk})</button>
+          <button data-tf="def" class="game-btn px-2.5 py-1 rounded bg-sky-500 text-[#071320] font-bold text-[10px] cursor-pointer">🛡️ Deckung (+4 VTD)</button>
+          <button data-tf="calm" class="game-btn px-2.5 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">🗣️ Deeskalieren</button>
+        </div>`;
+      container.appendChild(box);
+
+      const draw = () => {
+        box.querySelector("#tf-bar").innerHTML = `Gegner HP: <strong>${foe.hp}/${foe.maxHp}</strong> · VTD ${foe.vtd} | Deine HP: <strong>${PLAYER.hp}/${PLAYER.maxHp}</strong>`;
+        box.querySelector("#tf-log").innerHTML = st.logs.slice(-4).map(x=>`<div class="p-1 rounded bg-[#090d14]">${x}</div>`).join("");
+      };
+      box.querySelectorAll("[data-tf]").forEach(btn => btn.addEventListener("click", () => {
+        if (st.over) return;
+        const m = btn.getAttribute("data-tf");
+        if (m === "calm") {
+          st.over = true; setRelation("Elena & Marko", "😐 Angespannt (Waffenstillstand)", "text-amber-400", "Nach kurzem Streit gehen sie auf Abstand.");
+          st.logs.push("🗣️ Du hebst die Hände — Marko lässt die Stange sinken. Kampf beendet!");
+          addChatMessage("narrator", "🎙️ Erzähler", "Du brichst den Konflikt ab. Marko knurrt, aber lässt die Stange sinken. <em>Einstellung geändert: Angespannt.</em>");
+          box.querySelector("#tf-btns").innerHTML = `<span class="text-emerald-400 font-bold">✓ Kampf-Tutorial abgeschlossen!</span>`;
+          draw(); return;
+        }
+        const def = m === "def";
+        let line = "";
+        if (def) line = "🛡️ Du gehst in Deckung (+4 VTD, ½ Schaden).";
+        else {
+          const r = d(10)+d(10)+PLAYER.atk;
+          if (r >= foe.vtd) { const dm = d(6)+3; foe.hp = Math.max(0, foe.hp-dm); line = `⚔️ Wurf <strong>${r} vs. VTD ${foe.vtd} ✅</strong> → <strong>${dm} Schaden!</strong>`; }
+          else line = `⚔️ Wurf <strong>${r} vs. VTD ${foe.vtd} ❌</strong> → Verfehlt!`;
+        }
+        if (foe.hp <= 0) {
+          st.over = true; PLAYER.gold += 10; addXp(40);
+          setRelation("Elena & Marko", "😠 Feindselig", "text-rose-400", "Du hast Marko im Streit niedergeschlagen.");
+          st.logs.push(line + " 🏆 Marko weicht zurück (+40 XP)!");
+          addChatMessage("narrator", "🏆 Konflikt entschieden", `Marko stolpert rückwärts und hebt abwehrend die Hände (+40 XP). <strong>Kampf-Basics gelernt!</strong> <em>Einstellung: Feindselig.</em>`);
+          box.querySelector("#tf-btns").innerHTML = `<span class="text-emerald-400 font-bold">✓ Kampf-Tutorial abgeschlossen!</span>`;
+          draw(); return;
+        }
+        const br = d(10)+d(10)+foe.atk, pv = PLAYER.vtd + (def?4:0);
+        if (br >= pv) { const dl = Math.max(1, (def?2:4) - PLAYER.rw); PLAYER.hp = Math.max(2, PLAYER.hp-dl); line += ` · 💥 Gegenschlag (${br} vs ${pv}): −${dl} HP`; }
+        else line += ` · 💨 Gegenschlag (${br} vs ${pv}) ausgewichen!`;
+        st.logs.push(`<strong>R${st.rd}:</strong> ${line}`); st.rd++;
+        syncHeader(); draw();
+      }));
+      draw();
+    }
+
+    // === DETAILED LOCATION LOOK ===
+    function describeCurrentLocation() {
+      const map = activeMap(), node = map.nodes.find(n => n.id === map.current);
+      const secretHtml = rollRareSecret(node, map);
+      if (GAME_PHASE !== "floor1") {
+        if (node.id === "S1") return `<strong>🔍 Dein Startort (${PLAYER.startPlace}):</strong><br/>• Überdachte Gebäude sind wie abgeschnitten verschwunden; kalter Wind fegt über Beton und Staub.<br/>• Im Nordosten glimmen <strong>Trümmer &amp; Fahrzeuge</strong>, im Südosten hörst du <strong>rufende Überlebende</strong>, im Norden ein <strong>raschelndes Gebüsch</strong> und im Osten schimmert die <strong>🪜 Dungeon-Treppe</strong>.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
+        if (node.id === "S2") return `<strong>🔍 Trümmer &amp; Fahrzeuge:</strong><br/>• Ein schief stehender Kombi mit offenem Kofferraum (Werkzeug, Warnweste, Klebeband) und ein umgestürzter Rucksack zwischen Betonbrocken.${secretHtml}<br/><span class="text-slate-400">Klicke rechts auf „Durchsuchen“ oder schreib, was du nimmst!</span>`;
+        if (node.id === "S3") return `<strong>🔍 Bei den Überlebenden (Elena &amp; Marko):</strong><br/>• Elena zittert in einer dünnen Jacke und starrt Richtung Treppe; Marko umklammert nervös eine Eisenstange und mustert dich misstrauisch.${secretHtml}<br/><span class="text-slate-400">Sprichst du freundlich mit ihnen, gehst du weiter oder provozierst du Marko?</span>`;
+        if (node.id === "S4") return `<strong>🔍 Verlassenes Gebüsch:</strong><br/>• Zwischen zwei umgestürzten Kisten kauert ein zerzauster, wachsamer Mischlingshund mit abgerissener Leine — er schnüffelt vorsichtig in deine Richtung.${secretHtml}<br/><span class="text-slate-400">Willst du ihn anlocken oder weitergehen?</span>`;
+        return `<strong>🔍 Vor der leuchtenden Treppe:</strong><br/>• Eine drei Meter breite Steintreppe schneidet direkt in den Boden; bläuliches Licht und warme, feuchte Luft steigen herauf.${secretHtml}<br/><span class="text-slate-400">Bereit für den Abstieg in Ebene 1?</span>`;
       }
-      if (node.id === "E2") {
-        return `<strong>🔍 Du schaust dich genau in „${node.label}“ um:</strong><br/>
-          • <strong>Boden &amp; Luft:</strong> Kniehoher feuchter Nebel und <strong>gelb leuchtende Sporen-Wolken</strong> (hoch brennbar bei offenen Flammen!).<br/>
-          • <strong>Links an der Wand:</strong> Alte, brüchige <strong>Glas-Brutkästen</strong> und verrostete Gießrohre — gute Deckung oder zum Zerschießen.<br/>
-          • <strong>Voraus im Schatten:</strong> Rascheln von Hohlblock-Kobolden und schweres Stampfen aus Richtung der Boss-Kammer.<br/>
-          <span class="text-slate-400">Was tust du?</span>`;
-      }
-      if (node.id === "E3") {
-        return `<strong>🔍 Du schaust dich genau in „${node.label}“ um:</strong><br/>
-          • <strong>Am Boden:</strong> Vier spiegelglatte, <strong>frisch geölte Bowlingbahnen</strong> (rutschig für Gegner — oder für dich!).<br/>
-          • <strong>An der Rückgabe:</strong> Ein ganzes Regal voller <strong>schwerer Bowlingkugeln</strong> und ein offener <strong>Starkstrom-Kasten</strong> neben Bahn 4.<br/>
-          • <strong>Hinten bei den Pins:</strong> Ein hölzerner Thron aus zertrümmerten Kegeln — das Revier des Kegelkönigs.<br/>
-          <span class="text-slate-400">Was tust du?</span>`;
-      }
-      return `<strong>🔍 Du schaust dich genau in „${node.label}“ um:</strong><br/>
-        • <strong>Architektur:</strong> Graue, feuchte Hohlblockstein-Wände, tropfende Deckenrohre und rissiger Betonboden.<br/>
-        • <strong>Taktische Details:</strong> Mehrere umgestürzte Stahlkisten als Deckung, ein lockeres Lüftungsgitter an der Decke und ${node.grind ? 'frische Kampfspuren plus schweres Atmen aus der nahen Boss-Kammer.' : 'eine ruhige, übersichtliche Kreuzung ohne direkte Gegner.'}<br/>
-        <span class="text-slate-400">Was tust du?</span>`;
+      if (node.type === "saferoom") return `<strong>🔍 ${node.label}:</strong><br/>• Grünes System-Terminal (14,2 % Rest-Menschheit), Metall-Werkbank, Feldbetten und dein <strong>Game Guide</strong> am Klapptisch.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
+      if (node.id === "E2") return `<strong>🔍 Pilz-Gärtnerei:</strong><br/>• Kniehoher Nebel, gelb leuchtende <strong>brennbare Sporen-Wolken</strong>, brüchige Glas-Brutkästen und raschelnde Kobolde in den Schatten.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
+      if (node.id === "E3") return `<strong>🔍 Kegelbahn-Korridor:</strong><br/>• Spiegelglatte geölte Bahnen, ein Regal voller schwerer Bowlingkugeln und ein offener Starkstrom-Kasten neben Bahn 4.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
+      return `<strong>🔍 ${node.label}:</strong><br/>• Graue Hohlblock-Wände, tropfende Deckenrohre, Stahlkisten als Deckung und ${node.grind ? 'frische Kampfspuren Richtung Boss-Kammer.' : 'ein ruhiger Durchgang.'}${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
     }
 
     async function handlePlayerChat(userText) {
-      const txt = userText.trim();
-      if (!txt) return;
-      if (GAME_PHASE === "surface") {
-        startSurfaceStory(txt.split(/[,.\-]/)[0].trim().slice(0, 24) || "Christian", "Überlebender", "", txt);
-        return;
-      }
-      if (GAME_PHASE === "surface_ready" && /treppe|runter|hinab|dungeon|abstieg/i.test(txt)) {
-        addChatMessage("user", `🧑 ${PLAYER.name}`, txt);
-        descendToFloor1();
-        return;
-      }
+      const txt = userText.trim(); if (!txt) return;
+      if (GAME_PHASE === "surface_init") { completeProlog(txt.split(/[,.\-]/)[0].trim().slice(0,22)||"Christian", "Überlebender", "", txt, "", ""); return; }
       addChatMessage("user", `🧑 ${PLAYER.name}`, txt);
+      const map = activeMap(), curNode = map.nodes.find(n => n.id === map.current);
 
-      const curNode = MAP_DATA.nodes.find(n => n.id === MAP_DATA.current);
-      const isSurface = GAME_PHASE !== "floor1";
-      const curLocationName = isSurface ? `Oberfläche: ${PLAYER.startPlace}` : curNode.label;
+      if (GAME_PHASE === "surface_explore" && /treppe|runter|hinab|abstieg/i.test(txt)) { descendToFloor1(); return; }
 
-      // 1) Wenn Gemini API-Key gesetzt -> echter Live-KI-Spielleiter!
       if (GEMINI_KEY) {
-        const thinking = document.createElement("div");
-        thinking.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2";
-        thinking.textContent = "🎲 Spielleiter & System-KI denken nach…";
-        document.getElementById("chat-feed").appendChild(thinking);
+        const th = document.createElement("div"); th.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2"; th.textContent = "🎲 Spielleiter denkt nach…";
+        document.getElementById("chat-feed").appendChild(th);
         try {
-          const sysPrompt = `Du bist der deutsche Spielleiter + zynische System-KI für ein Dungeon-Crawler-Carl-RPG (dunkler Galgenhumor, gritty anti-Borant Ton, NIEMALS für den Spieler handeln, immer anschaulich beschreiben was der Spieler am aktuellen Ort konkret sieht & womit er interagieren kann, 3-5 Sätze + Ende "Was tust du?").
-Aktueller Stand: ${PLAYER.name} (${PLAYER.role}${PLAYER.companion ? ', Begleiter: ' + PLAYER.companion : ''}, Lvl ${PLAYER.lvl}, HP ${PLAYER.hp}/${PLAYER.maxHp}, Gold ${PLAYER.gold}, Views ${VIEWER.views}) befindet sich aktuell an folgendem Ort: "${curLocationName}" (${isSurface ? 'Noch OBEN AN DER OBERFLÄCHE nach dem Weltkollaps, 15m vor der leuchtenden Treppe in Ebene 1' : curNode.desc}).`;
-          const recent = CHAT_HISTORY.slice(-8).map(m => ({ role: m.role, parts: [{ text: m.text }] }));
+          const sys = `Du bist der deutsche Spielleiter + zynische System-KI für ein Dungeon-Crawler-Carl-RPG (knapp 3-5 Sätze, immer konkret beschreiben was man sieht, NIEMALS für den Spieler handeln, Ende "Was tust du?"). Spieler: ${PLAYER.name} (${PLAYER.role}, Begleiter: ${PLAYER.companion||'keiner'}, Aussehen: ${PLAYER.appearance||'normal'}). Phase: ${GAME_PHASE}. Aktueller Ort: "${curNode.label}" (${curNode.desc}).`;
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents: recent })
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: CHAT_HISTORY.slice(-8).map(m=>({role:m.role,parts:[{text:m.text}]})) })
           });
-          const data = await res.json();
-          thinking.remove();
-          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (reply) {
-            if (/show|spektak|stunt|risk|boss/i.test(txt)) updateViews(15 + d(25), "🔥 Starke Szene im Chat!");
-            addChatMessage("narrator", "🎙️ Erzähler & System-KI", reply.replace(/\n/g, "<br/>"), true);
-            return;
-          }
-        } catch (e) { thinking.remove(); }
+          th.remove();
+          const rep = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rep) { addChatMessage("narrator", "🎙️ Erzähler & System-KI", rep.replace(/\n/g,"<br/>"), true); return; }
+        } catch { th.remove(); }
       }
 
-      // 2) Eingebauter Offline-DCC-Erzähler (ortsbezogen: Oberfläche vs. Ebene 1!)
       const low = txt.toLowerCase();
-      let reply = "";
-      if (isSurface) {
-        if (/umseh|schau|such|blick|was seh/.test(low)) {
-          reply = getSurfaceLookHtml();
-        } else if (/nehm|pack|plünder|öffn|kofferraum|rucksack|wagen|hütte|garage|verband|seil|feuerzeug|messer|handschuh|sammel/.test(low)) {
-          if (!SURFACE_LOOTED) {
-            SURFACE_LOOTED = true;
-            PLAYER.potions++;
-            PLAYER.bag.push("🔥 Feuerzeug & Verbandskasten (+1 Heiltrank)");
-            syncHeader();
-            updateViews(12, "🎒 Cleveres Plündern an der Oberfläche (+12 Views).");
-            reply = `Schnell durchsuchst du die Trümmer bei <strong>${PLAYER.startPlace}</strong> und sicherst dir ein <strong>Feuerzeug</strong>, etwas <strong>Klebeband</strong> und einen <strong>Verbandskasten (+1 Heiltrank)</strong> — genau das Richtige für die Tiefe! Die Luft wird spürbar kälter.<br/><span class="text-slate-400">Willst du noch die anderen Überlebenden ansprechen oder jetzt die leuchtende Treppe hinabsteigen?</span>`;
-          } else {
-            reply = `Du hast hier bei <strong>${PLAYER.startPlace}</strong> bereits alles Brauchbare eingesteckt. Der eisige Wind beißt im Gesicht — nur noch aus der leuchtenden Treppe 15 Meter voraus strömt Wärme.<br/><span class="text-slate-400">Was tust du?</span>`;
-          }
-        } else if (/ruf|überlebend|mensch|sprech|frag|helf|leute/.test(low)) {
-          updateViews(18, "🗣️ Erste Begegnung an der Oberfläche (+18 Views).");
-          reply = `Du rufst zu den beiden Überlebenden hinüber. Eine Frau in zerknitterter Jacke dreht sich blass zu dir um: <em>„Ist… ist das echt? Mein ganzes Haus ist einfach weg! Gehst du da wirklich runter?!“</em> Ihr Begleiter starrt zitternd auf die leuchtende Treppe.<br/><span class="text-slate-400">Was antwortest oder tust du?</span>`;
-        } else if (/benni|hund|begleit|ausrüst/.test(low)) {
-          reply = `${PLAYER.companion ? `<strong>${PLAYER.companion}</strong> weicht nicht von deiner Seite und starrt angespannt zur leuchtenden Treppe.` : 'Du prüfst kurz deine Taschen und deine improvisierte Waffe.'} Dein Puls hämmert, aber du bist handlungsfähig.<br/><span class="text-slate-400">Was tust du bei ${PLAYER.startPlace}?</span>`;
-        } else {
-          reply = `Bei <strong>${PLAYER.startPlace}</strong> setzt du deine Aktion um (<em>„${txt}“</em>). Staub rieselt durch die eisige Nachtluft, während 15 Meter vor dir das bläuliche Licht der Dungeon-Treppe flackert. Klicke <strong>👀 Umsehen</strong> für alle Details vor Ort oder steig die <strong>🪜 Treppe</strong> hinab!<br/><span class="text-slate-400">Was tust du?</span>`;
-        }
+      let rep = "";
+      if (/umseh|schau|such|blick|besonder/.test(low)) rep = describeCurrentLocation();
+      else if (/show|zuschauer|spektak|stunt/.test(low)) {
+        if (GAME_PHASE !== "floor1") rep = "Hier oben gibt es noch keine Dungeon-Kameras — die galaktische Show startet erst unten auf Ebene 1!";
+        else { const g = 20 + d(30); updateViews(g, `🔥 Show-Aktion (+${g} Views)!`); rep = `Eine Borant-Drohne zoomt auf dich! <strong>👁️ +${g} Zuschauer</strong> feiern deine Aktion.`; }
       } else {
-        if (/umseh|schau|such|blick|was seh/.test(low)) {
-          reply = getFloor1LookHtml(curNode);
-        } else if (/benni|hund|begleit|ausrüst/.test(low)) {
-          reply = `${PLAYER.companion || 'Benni'} schnüffelt wachsam am Betonboden von <strong>${curNode.label}</strong> und spitzt die Ohren Richtung Korridor. Deine Ausrüstung sitzt fest.<br/><span class="text-slate-400">Was tust du?</span>`;
-        } else if (/show|zuschauer|spektak|stunt|kamera/.test(low)) {
-          const gain = 20 + d(30);
-          updateViews(gain, `🔥 Show-Aktion in ${curNode.label}! (+${gain} Views)`);
-          reply = `Eine schwebende Borant-Kamera-Drohne surrt heran und zoomt auf dich! <strong>👁️ +${gain} Zuschauer</strong> feiern deinen Auftritt in <strong>${curNode.label}</strong>.<br/><span class="text-slate-400">Was tust du?</span>`;
-        } else {
-          reply = `In <strong>${curNode.label}</strong> setzt du deinen Plan um (<em>„${txt}“</em>). Aus den benachbarten Hohlblock-Gängen hallt ein dumpfes Scheppern. Klicke <strong>👀 Umsehen</strong> für interaktive Details im Raum oder nutze die <strong>🗺️ Karte</strong> rechts!<br/><span class="text-slate-400">Was tust du?</span>`;
-        }
+        rep = `Du handelst bei <strong>${curNode.label}</strong> (<em>„${txt}“</em>). Nutze <strong>👀 Genau umsehen</strong> für Details oder die <strong>🗺️ Karte</strong> rechts für Reisen, Dialoge &amp; Kämpfe.<br/><span class="text-slate-400">Was tust du?</span>`;
       }
-      addChatMessage("narrator", `🎙️ Erzähler · ${isSurface ? PLAYER.startPlace : curNode.label}`, reply, true);
+      addChatMessage("narrator", `🎙️ Erzähler · ${curNode.label}`, rep, true);
     }
 
-    // === HELPERS ===
+    // === HELPERS & SYNC ===
     function d(n) { return 1 + Math.floor(Math.random() * n); }
-    function formatTimer(sec) {
-      const s = Math.max(0, sec), h = Math.floor(s/3600), m = Math.floor((s%3600)/60), r = s%60;
-      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
-    }
-    function parseMin(t) { const m = String(t).match(/\d+/); return m ? parseInt(m[0], 10) : 10; }
-
+    function formatTimer(sec) { const s=Math.max(0,sec), h=Math.floor(s/3600), m=Math.floor((s%3600)/60), r=s%60; return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`; }
+    function parseMin(t) { const m=String(t).match(/\d+/); return m?parseInt(m[0],10):5; }
     function addXp(amount) {
-      PLAYER.xp += amount; let leveled = false;
-      while (PLAYER.xp >= PLAYER.nextXp) {
-        PLAYER.xp -= PLAYER.nextXp; PLAYER.lvl++; PLAYER.nextXp = Math.round(PLAYER.nextXp * 1.45);
-        PLAYER.maxHp += 5; PLAYER.hp = PLAYER.maxHp; PLAYER.maxMp += 3; PLAYER.mp = PLAYER.maxMp;
-        PLAYER.atk += 1; if (PLAYER.lvl % 2 === 0) PLAYER.vtd += 1; leveled = true;
-      }
-      syncHeader(); return leveled;
+      PLAYER.xp += amount; let lu = false;
+      while (PLAYER.xp >= PLAYER.nextXp) { PLAYER.xp-=PLAYER.nextXp; PLAYER.lvl++; PLAYER.nextXp=Math.round(PLAYER.nextXp*1.45); PLAYER.maxHp+=5; PLAYER.hp=PLAYER.maxHp; PLAYER.maxMp+=3; PLAYER.mp=PLAYER.maxMp; PLAYER.atk++; if(PLAYER.lvl%2===0) PLAYER.vtd++; lu=true; }
+      syncHeader(); return lu;
     }
 
     function syncHeader() {
-      const cur = MAP_DATA.nodes.find(n => n.id === MAP_DATA.current);
+      const map = activeMap(), cur = map.nodes.find(n => n.id === map.current);
       document.getElementById("hdr-lvl-badge").textContent = `LVL ${PLAYER.lvl}`;
       document.getElementById("hdr-bosses").textContent = `⚪💀×${PLAYER.silverBosses} 🟤💀×${PLAYER.bronzeBosses}`;
-      document.getElementById("hdr-loc").textContent = GAME_PHASE === "floor1" ? `📍 ${cur ? cur.label : ''}` : `🌍 ${PLAYER.startPlace || 'Oberfläche'}`;
+      document.getElementById("hdr-loc").textContent = (GAME_PHASE==="floor1"?"📍 ":"🌍 ") + (cur ? cur.label : "Oberfläche");
       document.getElementById("hdr-gold").textContent = PLAYER.gold;
-      document.getElementById("collapse-timer").textContent = formatTimer(MAP_DATA.remainingSec);
+      document.getElementById("collapse-timer").textContent = formatTimer(map.remainingSec);
       document.getElementById("hdr-hp-text").textContent = `${PLAYER.hp} / ${PLAYER.maxHp}`;
-      document.getElementById("hdr-hp-bar").style.width = `${Math.max(0, Math.round(PLAYER.hp / PLAYER.maxHp * 100))}%`;
+      document.getElementById("hdr-hp-bar").style.width = `${Math.max(0, Math.round(PLAYER.hp/PLAYER.maxHp*100))}%`;
       document.getElementById("hdr-mp-text").textContent = `${PLAYER.mp} / ${PLAYER.maxMp}`;
-      document.getElementById("hdr-mp-bar").style.width = `${Math.max(0, Math.round(PLAYER.mp / PLAYER.maxMp * 100))}%`;
+      document.getElementById("hdr-mp-bar").style.width = `${Math.max(0, Math.round(PLAYER.mp/PLAYER.maxMp*100))}%`;
       document.getElementById("stat-vtd").textContent = PLAYER.vtd;
       document.getElementById("stat-rw").textContent = PLAYER.rw;
       document.getElementById("stat-atk").textContent = `+${PLAYER.atk}`;
       document.getElementById("stat-xp").textContent = `${PLAYER.xp}/${PLAYER.nextXp}`;
       document.getElementById("box-count").textContent = PLAYER.boxes;
+      document.getElementById("look-summary").textContent = PLAYER.appearance ? `Aussehen: ${PLAYER.appearance}` : "";
       document.getElementById("bag-list").innerHTML = PLAYER.bag.map(x => `<li>• ${x}</li>`).join("");
+      document.getElementById("rel-list").innerHTML = RELATIONS.length
+        ? RELATIONS.map(r => `<div class="flex justify-between py-0.5 border-b border-[#223047]/60"><span><strong>${r.name}</strong> <span class="text-slate-400">(${r.detail})</span></span><span class="${r.tone} font-semibold">${r.status}</span></div>`).join("")
+        : "Noch niemandem begegnet.";
+
+      // Tutorial-Guide Tab NUR in Safe Rooms anzeigen!
+      const inSafeRoom = GAME_PHASE === "floor1" && cur && cur.type === "saferoom";
+      const gBtn = document.getElementById("tab-guide-btn");
+      if (inSafeRoom) gBtn.classList.remove("hidden");
+      else {
+        gBtn.classList.add("hidden");
+        const gSec = document.querySelector('[data-section="guide"]');
+        if (gSec && gSec.style.display !== "none") document.querySelector('[data-tab="map"]').click();
+      }
     }
 
     function updateViews(delta, msg) {
-      VIEWER.views = Math.max(5, VIEWER.views + delta); VIEWER.lastDelta = delta;
+      VIEWER.views = Math.max(0, VIEWER.views + delta); VIEWER.lastDelta = delta;
       if (msg) VIEWER.ticker = msg;
       const v = VIEWER.views, tier = VIEWER_TIERS.find(t => v >= t.min) || VIEWER_TIERS[VIEWER_TIERS.length - 1];
       const next = [...VIEWER_TIERS].reverse().find(t => t.min > v);
@@ -621,339 +654,310 @@ Aktueller Stand: ${PLAYER.name} (${PLAYER.role}${PLAYER.companion ? ', Begleiter
       const vd = document.getElementById("viewer-delta");
       vd.textContent = delta ? (delta > 0 ? `(+${delta})` : `(${delta})`) : "";
       vd.className = "text-[10px] font-mono font-bold " + (delta >= 0 ? "text-emerald-400" : "text-rose-400");
-      document.getElementById("viewer-tier-badge").textContent = tier.name;
-      if (next) {
-        document.getElementById("viewer-next").textContent = `Nächste Stufe: ${next.min.toLocaleString('de-DE')} (${next.name})`;
-        document.getElementById("viewer-bar").style.width = Math.max(5, Math.min(100, Math.round((v - tier.min) / (next.min - tier.min) * 100))) + "%";
-      } else { document.getElementById("viewer-next").textContent = "Max-Stufe erreicht!"; document.getElementById("viewer-bar").style.width = "100%"; }
+      document.getElementById("viewer-tier-badge").textContent = v === 0 ? "Noch kein Feed" : tier.name;
+      if (next) { document.getElementById("viewer-next").textContent = `Nächste Stufe: ${next.min} (${next.name})`; document.getElementById("viewer-bar").style.width = Math.min(100, Math.round(v/next.min*100)) + "%"; }
       document.getElementById("viewer-ticker").textContent = VIEWER.ticker;
     }
 
-    function renderComic() {
-      document.getElementById("comic-grid").innerHTML = COMIC_PANELS.map(p => `
-        <div class="comic-frame rounded relative h-44 w-full">
-          <img src="${p.img}" alt="${p.cap}" class="w-full h-full object-cover"/>
-          <span class="comic-caption px-2 py-0.5 rounded-sm absolute top-2 left-2">${p.cap}</span>
-          ${p.left ? `<div class="comic-bubble absolute bottom-2 left-2">${p.left}</div>` : ""}
-          ${p.right ? `<div class="${p.isAi ? 'comic-ai-box' : 'comic-bubble'} absolute bottom-2 right-2">${p.right}</div>` : ""}
-        </div>`).join("");
-    }
-
-    // === MAP ENGINE ===
+    // === MAP RENDERING (WORKS FOR BOTH SURFACE & FLOOR 1!) ===
     function expandFrontier(node) {
       if (node.type !== "unknown") return 0;
       node.label = node.label.replace(/^\?\s*/, "");
       const r = Math.random();
-      if (r < 0.58) { node.type = "danger"; node.grind = true; node.img = "assets/korridor.jpg"; node.desc = "Neuer Ebene-1-Sektor mit aktivem Boss → GRINDBAR!"; }
-      else if (r < 0.76) { node.type = "clear"; node.grind = false; node.desc = "Sicherer Verbindungskorridor ohne Boss."; }
-      else if (r < 0.90) { node.type = "saferoom"; node.grind = false; node.desc = "Entdeckter Safe Room! Kostenlos voll heilen."; }
-      else { node.type = "stairs"; node.grind = false; node.img = "assets/e1_treppe.jpg"; node.desc = "Treppe zu Ebene 2 entdeckt! (Ohne Stasis in den letzten 6 Stunden.)"; }
-
+      if (r < 0.58) { node.type="danger"; node.grind=true; node.img="assets/korridor.jpg"; node.desc="Neuer Ebene-1-Sektor mit aktivem Boss → GRINDBAR!"; }
+      else if (r < 0.78) { node.type="clear"; node.grind=false; node.desc="Sicherer Verbindungskorridor ohne Boss."; }
+      else { node.type="saferoom"; node.grind=false; node.desc="Entdeckter Safe Room! Hier kannst du heilen & den Game Guide fragen."; }
       const cands = DIRS.slice(0,4).sort(()=>Math.random()-0.5).concat(DIRS.slice(4).sort(()=>Math.random()-0.5));
-      const free = cands.filter(dr => MAP_DATA.nodes.every(o => Math.hypot(o.x - (node.x + dr.dx), o.y - (node.y + dr.dy)) >= 74));
-      const cnt = Math.min(free.length, 1 + Math.floor(Math.random() * 3));
-      const times = ["~10 Min.", "~15 Min.", "~20 Min.", "~25 Min."];
-      for (let i = 0; i < cnt; i++) {
-        const dr = free[i], nid = "E" + (nextU++);
-        MAP_DATA.nodes.push({ id: nid, x: node.x + dr.dx, y: node.y + dr.dy, label: `? ${ZONE_NAMES[zoneIdx++ % ZONE_NAMES.length]}`, type: "unknown", grind: false, desc: `Unerkundeter Gang Richtung ${dr.dir}.` });
-        MAP_DATA.edges.push({ from: node.id, to: nid, time: times[Math.floor(Math.random()*times.length)], dir: dr.dir, explored: false });
+      const free = cands.filter(dr => FLOOR1_MAP.nodes.every(o => Math.hypot(o.x-(node.x+dr.dx), o.y-(node.y+dr.dy)) >= 74));
+      const cnt = Math.min(free.length, 1 + Math.floor(Math.random()*3));
+      for (let i=0;i<cnt;i++) {
+        const dr=free[i], nid="E"+(nextU++);
+        FLOOR1_MAP.nodes.push({ id:nid, x:node.x+dr.dx, y:node.y+dr.dy, label:`? ${ZONE_NAMES[zoneIdx++%ZONE_NAMES.length]}`, type:"unknown", grind:false, desc:`Unerkundeter Gang Richtung ${dr.dir}.` });
+        FLOOR1_MAP.edges.push({ from:node.id, to:nid, time:`~${[10,15,20,25][d(4)-1]} Min.`, dir:dr.dir, explored:false });
       }
       return cnt;
     }
 
-    function findShortestPath(startId, goalId) {
-      if (startId === goalId) return { nodes: [startId], edges: [], totalMin: 0 };
-      const dist = { [startId]: 0 }, prev = {}, prevEdge = {}, unv = new Set(MAP_DATA.nodes.map(n => n.id));
+    function findShortestPath(map, startId, goalId) {
+      if (startId === goalId) return { nodes:[startId], edges:[], totalMin:0 };
+      const dist={[startId]:0}, prev={}, prevEdge={}, unv=new Set(map.nodes.map(n=>n.id));
       while (unv.size) {
-        let u = null;
-        for (const id of unv) if (dist[id] !== undefined && (u === null || dist[id] < dist[u])) u = id;
-        if (!u || u === goalId) break;
-        unv.delete(u);
-        for (const e of MAP_DATA.edges) {
-          if (e.from !== u && e.to !== u) continue;
-          const v = e.from === u ? e.to : e.from;
-          if (!unv.has(v)) continue;
+        let u=null; for (const id of unv) if (dist[id]!==undefined && (u===null||dist[id]<dist[u])) u=id;
+        if (!u||u===goalId) break; unv.delete(u);
+        for (const e of map.edges) {
+          if (e.from!==u && e.to!==u) continue;
+          const v = e.from===u ? e.to : e.from; if (!unv.has(v)) continue;
           const alt = dist[u] + parseMin(e.time);
-          if (dist[v] === undefined || alt < dist[v]) { dist[v] = alt; prev[v] = u; prevEdge[v] = e; }
+          if (dist[v]===undefined || alt < dist[v]) { dist[v]=alt; prev[v]=u; prevEdge[v]=e; }
         }
       }
-      if (dist[goalId] === undefined) return null;
-      const nodes = [], edges = [];
-      for (let c = goalId; c; c = prev[c]) { nodes.unshift(c); if (prevEdge[c]) edges.unshift(prevEdge[c]); }
+      if (dist[goalId]===undefined) return null;
+      const nodes=[], edges=[]; for (let c=goalId;c;c=prev[c]){ nodes.unshift(c); if(prevEdge[c]) edges.unshift(prevEdge[c]); }
       return { nodes, edges, totalMin: dist[goalId] };
     }
 
-    const CAM = { cx: 260, cy: 170, zoom: 1, baseW: 540, baseH: 310 };
-    let selectedNodeId = "E1";
+    const CAM = { cx:260, cy:165, zoom:1, baseW:540, baseH:310 };
+    let selectedNodeId = "S1";
     function applyCamera() {
       const svg = document.getElementById("map-svg");
-      const vbW = CAM.baseW / CAM.zoom, vbH = CAM.baseH / CAM.zoom;
-      const vx = CAM.cx - vbW/2, vy = CAM.cy - vbH/2;
+      const vbW = CAM.baseW/CAM.zoom, vbH = CAM.baseH/CAM.zoom, vx = CAM.cx-vbW/2, vy = CAM.cy-vbH/2;
       svg.setAttribute("viewBox", `${vx} ${vy} ${vbW} ${vbH}`);
-      const bg = svg.querySelector("#map-bg"); if (bg) { bg.setAttribute("x", vx); bg.setAttribute("y", vy); bg.setAttribute("width", vbW); bg.setAttribute("height", vbH); }
-      const comp = svg.querySelector("#map-compass"); if (comp) comp.setAttribute("transform", `translate(${vx + vbW - 34/CAM.zoom},${vy + 30/CAM.zoom}) scale(${1/CAM.zoom})`);
+      const bg = svg.querySelector("#map-bg"); if(bg){ bg.setAttribute("x",vx); bg.setAttribute("y",vy); bg.setAttribute("width",vbW); bg.setAttribute("height",vbH); }
+      const cp = svg.querySelector("#map-compass"); if(cp) cp.setAttribute("transform",`translate(${vx+vbW-34/CAM.zoom},${vy+30/CAM.zoom}) scale(${1/CAM.zoom})`);
       document.getElementById("zoom-label").textContent = `${Math.round(CAM.zoom*100)}%`;
     }
     function fitAll() {
-      const minX = Math.min(...MAP_DATA.nodes.map(n=>n.x-80)), maxX = Math.max(...MAP_DATA.nodes.map(n=>n.x+80));
-      const minY = Math.min(...MAP_DATA.nodes.map(n=>n.y-48)), maxY = Math.max(...MAP_DATA.nodes.map(n=>n.y+48));
-      CAM.cx = (minX+maxX)/2; CAM.cy = (minY+maxY)/2;
-      CAM.zoom = Math.max(0.25, Math.min(2.2, Math.min(CAM.baseW/Math.max(260,maxX-minX), CAM.baseH/Math.max(160,maxY-minY))));
+      const m = activeMap();
+      const minX=Math.min(...m.nodes.map(n=>n.x-80)), maxX=Math.max(...m.nodes.map(n=>n.x+80));
+      const minY=Math.min(...m.nodes.map(n=>n.y-48)), maxY=Math.max(...m.nodes.map(n=>n.y+48));
+      CAM.cx=(minX+maxX)/2; CAM.cy=(minY+maxY)/2;
+      CAM.zoom=Math.max(0.25, Math.min(2.2, Math.min(CAM.baseW/Math.max(260,maxX-minX), CAM.baseH/Math.max(160,maxY-minY))));
       applyCamera();
     }
-    function centerOn(id) { const n = MAP_DATA.nodes.find(x=>x.id===id); if (!n) return; CAM.cx=n.x; CAM.cy=n.y; if (CAM.zoom<0.85) CAM.zoom=1; applyCamera(); }
+    function centerOn(id) { const n = activeMap().nodes.find(x=>x.id===id); if(!n) return; CAM.cx=n.x; CAM.cy=n.y; if(CAM.zoom<0.85) CAM.zoom=1; applyCamera(); }
 
     function renderMap(selId) {
-      selectedNodeId = selId || selectedNodeId;
+      const map = activeMap();
+      selectedNodeId = selId || map.current;
       const svg = document.getElementById("map-svg"), info = document.getElementById("map-info");
-      const byId = Object.fromEntries(MAP_DATA.nodes.map(n => [n.id, n]));
-      const sel = byId[selectedNodeId] || byId[MAP_DATA.current];
-      const route = findShortestPath(MAP_DATA.current, sel.id);
-      const rEdges = new Set(route ? route.edges : []), rNodes = new Set(route ? route.nodes : []);
+      const byId = Object.fromEntries(map.nodes.map(n => [n.id, n]));
+      const sel = byId[selectedNodeId] || byId[map.current];
+      const route = findShortestPath(map, map.current, sel.id);
+      const rEdges = new Set(route?route.edges:[]), rNodes = new Set(route?route.nodes:[]);
+      const isFloor1 = GAME_PHASE === "floor1";
 
       let out = `<defs>
-        <pattern id="wall" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#94a3b8" fill-opacity="0.04"/><line x1="0" y1="0" x2="0" y2="14" stroke="#94a3b8" stroke-opacity="0.11" stroke-width="2"/></pattern>
+        <pattern id="wall" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="${isFloor1?'#94a3b8':'#38bdf8'}" fill-opacity="${isFloor1?'0.045':'0.03'}"/><line x1="0" y1="0" x2="0" y2="14" stroke="#94a3b8" stroke-opacity="${isFloor1?'0.11':'0.05'}" stroke-width="2"/></pattern>
         <pattern id="tile" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0L0 0 0 10" fill="none" stroke="#94a3b8" stroke-opacity="0.12" stroke-width="0.7"/></pattern>
       </defs><rect id="map-bg" x="0" y="0" width="540" height="310" fill="url(#wall)"/>
       <g id="map-compass" transform="translate(506,30)" fill="#cbd5e1" font-size="9" font-family="monospace" text-anchor="middle"><circle r="21" fill="#121a28" fill-opacity="0.9" stroke="#334155" stroke-width="1.2"/><text y="-10" font-weight="bold" fill="#38bdf8">N</text><text y="17">S</text><text x="-13" y="3">W</text><text x="13" y="3">O</text></g>`;
 
-      for (const e of MAP_DATA.edges) { const a=byId[e.from], b=byId[e.to]; out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#334155" stroke-opacity="${e.explored?'0.95':'0.45'}" stroke-width="20" stroke-linecap="square" ${e.explored?'':'stroke-dasharray="7 5"'}/>`; }
-      for (const e of MAP_DATA.edges) { const a=byId[e.from], b=byId[e.to], onR=rEdges.has(e); out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#090d14" stroke-opacity="${e.explored?'1':'0.65'}" stroke-width="14" stroke-linecap="square"/>`; if (onR) out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#f59e0b" stroke-width="3.6" stroke-dasharray="6 3"/>`; }
-      for (const e of MAP_DATA.edges) { const a=byId[e.from], b=byId[e.to], onR=rEdges.has(e), mx=(a.x+b.x)/2, my=(a.y+b.y)/2; out += `<rect x="${mx-21}" y="${my-7}" width="42" height="14" rx="3" fill="#121a28" stroke="${onR?'#f59e0b':'#334155'}" stroke-width="${onR?'1.3':'0.9'}"/><text x="${mx}" y="${my+3}" text-anchor="middle" fill="${onR?'#f59e0b':'#cbd5e1'}" font-size="7.5" font-family="monospace">${e.time}</text>`; }
+      for (const e of map.edges) { const a=byId[e.from], b=byId[e.to]; out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#334155" stroke-opacity="${e.explored?'0.95':'0.45'}" stroke-width="${isFloor1?20:10}" stroke-linecap="square" ${e.explored?'':'stroke-dasharray="7 5"'}/>`; }
+      for (const e of map.edges) { const a=byId[e.from], b=byId[e.to], onR=rEdges.has(e); if(isFloor1) out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#090d14" stroke-width="14" stroke-linecap="square"/>`; if(onR) out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#f59e0b" stroke-width="3.6" stroke-dasharray="6 3"/>`; }
+      for (const e of map.edges) { const a=byId[e.from], b=byId[e.to], onR=rEdges.has(e), mx=(a.x+b.x)/2, my=(a.y+b.y)/2; out += `<rect x="${mx-21}" y="${my-7}" width="42" height="14" rx="3" fill="#121a28" stroke="${onR?'#f59e0b':'#334155'}"/><text x="${mx}" y="${my+3}" text-anchor="middle" fill="${onR?'#f59e0b':'#cbd5e1'}" font-size="7.5" font-family="monospace">${e.time}</text>`; }
 
-      for (const n of MAP_DATA.nodes) {
-        const isCur = n.id === MAP_DATA.current, isSel = n.id === sel.id, onR = rNodes.has(n.id) && !isCur;
-        const col = COLOR[n.type] || "#e2e8f0", wall = isCur ? "#38bdf8" : (isSel ? "#f59e0b" : col);
+      for (const n of map.nodes) {
+        const isCur=n.id===map.current, isSel=n.id===sel.id, onR=rNodes.has(n.id)&&!isCur;
+        const col=COLOR[n.type]||"#e2e8f0", wall=isCur?"#38bdf8":(isSel?"#f59e0b":col);
         out += `<g class="cursor-pointer" data-node="${n.id}">`;
         if (isCur) out += `<rect x="${n.x-21}" y="${n.y-19}" width="42" height="38" rx="6" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.6"/>`;
         else if (isSel) out += `<rect x="${n.x-20}" y="${n.y-18}" width="40" height="36" rx="6" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-width="1.6"/>`;
         else if (onR) out += `<rect x="${n.x-19}" y="${n.y-17}" width="38" height="34" rx="5" fill="none" stroke="#f59e0b" stroke-dasharray="3 2"/>`;
 
-        if (n.type === "saferoom") out += `<rect x="${n.x-15}" y="${n.y-13}" width="30" height="26" rx="2" fill="#090d14" stroke="${wall}" stroke-width="2.5"/><rect x="${n.x-13}" y="${n.y-11}" width="26" height="22" fill="url(#tile)"/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" font-size="11">🛡️</text>`;
-        else if (n.type === "danger") { const r=16,c=7,pts=`${n.x-c},${n.y-r} ${n.x+c},${n.y-r} ${n.x+r},${n.y-c} ${n.x+r},${n.y+c} ${n.x+c},${n.y+r} ${n.x-c},${n.y+r} ${n.x-r},${n.y+c} ${n.x-r},${n.y-c}`; out += `<polygon points="${pts}" fill="#090d14" stroke="${wall}" stroke-width="2.4"/><polygon points="${pts}" fill="#ef4444" fill-opacity="0.15"/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" font-size="11">⚔️</text>`; }
-        else if (n.type === "stairs") out += `<rect x="${n.x-14}" y="${n.y-14}" width="28" height="28" rx="2" fill="#090d14" stroke="${wall}" stroke-width="2.4"/><line x1="${n.x-9}" y1="${n.y-6}" x2="${n.x+9}" y2="${n.y-6}" stroke="#f59e0b" stroke-width="1.6"/><line x1="${n.x-9}" y1="${n.y}" x2="${n.x+9}" y2="${n.y}" stroke="#f59e0b" stroke-width="1.6"/><line x1="${n.x-9}" y1="${n.y+6}" x2="${n.x+9}" y2="${n.y+6}" stroke="#f59e0b" stroke-width="1.6"/>`;
-        else if (n.type === "unknown") out += `<rect x="${n.x-13}" y="${n.y-12}" width="26" height="24" rx="5" fill="#121a28" stroke="${onR?'#f59e0b':'#64748b'}" stroke-width="1.8" stroke-dasharray="4 3"/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" fill="${onR?'#f59e0b':'#94a3b8'}" font-size="11" font-weight="bold">?</text>`;
-        else out += `<rect x="${n.x-13}" y="${n.y-12}" width="26" height="24" rx="2" fill="#090d14" stroke="${wall}" stroke-width="2.2"/><rect x="${n.x-11}" y="${n.y-10}" width="22" height="20" fill="url(#tile)"/><circle cx="${n.x}" cy="${n.y}" r="3" fill="#94a3b8"/>`;
-        if (isCur) out += `<circle cx="${n.x+14}" cy="${n.y-12}" r="4.2" fill="#38bdf8" stroke="#090d14" stroke-width="1.4"/>`;
-        const lw = Math.max(48, n.label.length * 4.9 + 10);
+        const icons = { saferoom:"🛡️", danger:"⚔️", stairs:"🪜", loot:"📦", npc:"🗣️", pet:"🐕", secret:"🗝️", unknown:"?", clear:"📍" };
+        out += `<rect x="${n.x-14}" y="${n.y-13}" width="28" height="26" rx="${n.type==='unknown'?6:3}" fill="#090d14" stroke="${wall}" stroke-width="2.2" ${n.type==='unknown'?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" fill="${wall}" font-size="11" font-weight="bold">${icons[n.type]||'●'}</text>`;
+        if (isCur) out += `<circle cx="${n.x+14}" cy="${n.y-12}" r="4" fill="#38bdf8" stroke="#090d14" stroke-width="1.4"/>`;
+        const lw = Math.max(48, n.label.length*4.9+10);
         out += `<rect x="${n.x-lw/2}" y="${n.y+16}" width="${lw}" height="13" rx="3" fill="#121a28" fill-opacity="0.92" stroke="${isCur?'#38bdf8':(isSel?'#f59e0b':'#334155')}" stroke-width="0.8"/><text x="${n.x}" y="${n.y+25}" text-anchor="middle" fill="${isCur?'#38bdf8':(isSel?'#f59e0b':'#e2e8f0')}" font-size="8" font-weight="${isCur||isSel?'bold':'600'}">${n.label}</text></g>`;
       }
       svg.innerHTML = out; applyCamera();
-      svg.querySelectorAll("[data-node]").forEach(el => el.addEventListener("click", ev => { if (window._drag) return; ev.stopPropagation(); renderMap(el.getAttribute("data-node")); }));
+      svg.querySelectorAll("[data-node]").forEach(el => el.addEventListener("click", ev => { if(window._drag) return; ev.stopPropagation(); renderMap(el.getAttribute("data-node")); }));
 
-      const badge = sel.grind ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 font-semibold text-[10px]">⚔️ Boss aktiv · Grindbar</span>` : (sel.type === "clear" ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">✓ Sicher · Kein Grind</span>` : "");
-      const imgHtml = sel.img ? `<img src="${sel.img}" alt="${sel.label}" class="w-full h-20 object-cover rounded-lg border border-[#283852]"/>` : "";
+      if (GAME_PHASE === "surface_init") {
+        info.innerHTML = `<div class="text-amber-300 font-semibold">⏳ Beantworte erst links im Story-Chat wer du bist &amp; wo du dich befindest — dann startet deine Erkundung an der Oberfläche!</div>`;
+        return;
+      }
+
       let routeHtml = "";
-      if (route && sel.id !== MAP_DATA.current) {
+      if (route && sel.id !== map.current) {
         routeHtml = `<div class="p-2 rounded-lg bg-[#121a28] border border-amber-400/60 flex items-center justify-between gap-2">
           <div class="text-[11px]"><strong class="text-amber-400">🧭 Route (${route.totalMin} Min.):</strong> ${route.nodes.map(i=>byId[i].label).join(" → ")}</div>
           <button id="walk-btn" class="game-btn shrink-0 px-2.5 py-1 rounded bg-amber-400 text-[#111827] font-bold text-[10px] cursor-pointer">🚶 Dorthin laufen (−${route.totalMin} Min.)</button>
         </div>`;
       }
+
       let actHtml = "";
-      if (sel.id === MAP_DATA.current && sel.type === "saferoom") {
-        actHtml = `<div class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-between gap-2"><span class="text-emerald-300 text-[11px]">🛡️ Sicherer Raum — HP &amp; MP kostenlos auffüllen!</span><button id="rest-btn" class="game-btn px-2.5 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">💤 Ausruhen (−30 Min.)</button></div>`;
-      } else if (sel.id === MAP_DATA.current && sel.grind) {
-        actHtml = `<div class="p-2 rounded-lg bg-[#121a28] border border-rose-500/40 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <select id="grind-time" class="px-1.5 py-1 rounded bg-[#090d14] border border-[#283852] text-[11px] text-white"><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="60" selected>60 Min.</option><option value="90">90 Min.</option></select>
-            <button id="btn-grind" class="game-btn px-2.5 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">⚔️ Grinden</button>
-          </div>
-          <button id="btn-boss" class="game-btn px-2.5 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">💀 Konfrontiere den Boss</button>
-        </div>`;
+      if (sel.id === map.current) {
+        if (GAME_PHASE === "surface_explore") {
+          if (sel.id === "S5") {
+            actHtml = `<button id="btn-go-e1" class="w-full game-btn py-2 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🪜 Die leuchtende Treppe in Ebene 1 hinabsteigen!</button>`;
+          } else if ((sel.id === "S2" || sel.type === "secret") && !sel.searched) {
+            actHtml = `<button id="btn-s-loot" class="game-btn px-3 py-1.5 rounded bg-sky-400 text-[#071320] font-bold text-[11px] cursor-pointer">🔎 Trümmer genau durchsuchen</button>`;
+          } else if (sel.id === "S4" && !sel.searched) {
+            actHtml = `<button id="btn-s-pet" class="game-btn px-3 py-1.5 rounded bg-emerald-400 text-[#071320] font-bold text-[11px] cursor-pointer">🐕 Tier vorsichtig anlocken</button>`;
+          } else if (sel.id === "S3" && !sel.talked) {
+            actHtml = `<div class="p-2 rounded bg-[#121a28] border border-violet-400/50 space-y-1.5">
+              <div class="text-[10px] font-bold text-violet-300 uppercase">🗣️ Dialog-Einführung: Elena &amp; Marko</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="dlg-help" class="game-btn px-2 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">🤝 Freundlich beruhigen</button>
+                <button id="dlg-ignore" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">🚶 Abstand halten</button>
+                <button id="dlg-fight" class="game-btn px-2 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Konflikt provozieren (Kampf-Tutorial)</button>
+              </div>
+            </div>`;
+          }
+        } else {
+          if (sel.type === "saferoom") {
+            actHtml = `<div class="p-2 rounded bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-between gap-2"><span class="text-emerald-300 text-[11px]">🛡️ Safe Room — kostenlos heilen &amp; Guide aktiv!</span><button id="rest-btn" class="game-btn px-2.5 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">💤 Ausruhen (−30 Min.)</button></div>`;
+          } else if (sel.type === "secret" && !sel.searched) {
+            actHtml = `<button id="btn-sec-loot" class="game-btn px-3 py-1.5 rounded bg-amber-400 text-[#071320] font-bold text-[11px] cursor-pointer">🗝️ Geheime Truhe öffnen!</button>`;
+          } else if (sel.grind) {
+            actHtml = `<div class="p-2 rounded bg-[#121a28] border border-rose-500/40 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <select id="grind-time" class="px-1.5 py-1 rounded bg-[#090d14] border border-[#283852] text-[11px] text-white"><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="60" selected>60 Min.</option></select>
+                <button id="btn-grind" class="game-btn px-2.5 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">⚔️ Grinden</button>
+              </div>
+              <button id="btn-boss" class="game-btn px-2.5 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">💀 Konfrontiere den Boss</button>
+            </div>`;
+          }
+        }
       }
-      info.innerHTML = `${imgHtml}<div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><strong class="text-white">${sel.id}: ${sel.label}</strong>${badge}</div><span class="text-[10px] text-slate-400">${sel.id===MAP_DATA.current?'📍 Standort':'🎯 Ziel'}</span></div><div class="text-slate-300">${sel.desc}</div>${actHtml}${routeHtml}`;
 
+      info.innerHTML = `<div class="flex items-center justify-between"><strong class="text-white">${sel.id}: ${sel.label}</strong><span class="text-[10px] text-slate-400">${sel.id===map.current?'📍 Standort':'🎯 Ziel'}</span></div><div class="text-slate-300">${sel.desc}</div>${actHtml}${routeHtml}`;
+
+      // Handlers
       document.getElementById("walk-btn")?.addEventListener("click", () => {
-        const fromLbl = byId[MAP_DATA.current].label;
-        MAP_DATA.current = sel.id; MAP_DATA.remainingSec -= route.totalMin * 60;
+        const fromLbl = byId[map.current].label;
+        map.current = sel.id; map.remainingSec -= route.totalMin * 60;
         route.edges.forEach(e => e.explored = true);
-        let added = 0; route.nodes.forEach(id => { const nd = MAP_DATA.nodes.find(x=>x.id===id); if (nd && nd.type==="unknown") added += expandFrontier(nd); });
-        if (added > 0) { VIEWER.grindStreak = 0; updateViews(20 + d(25), `🗺️ Neuer Korridor entdeckt (${sel.label})!`); }
-        else if (sel.type === "saferoom") updateViews(-8, "🛋️ Rückzug in den Safe Room (−8 Views).");
+        let added = 0;
+        if (GAME_PHASE === "floor1") route.nodes.forEach(id => { const nd = map.nodes.find(x=>x.id===id); if(nd && nd.type==="unknown") added += expandFrontier(nd); });
+        if (added > 0) { VIEWER.grindStreak = 0; updateViews(20 + d(25), `🗺️ Neuer Korridor entdeckt!`); }
         syncHeader(); centerOn(sel.id); renderMap(sel.id);
-        addChatMessage("narrator", "🎙️ Erzähler", `Du und Benni marschiert von <strong>${fromLbl}</strong> nach <strong>${sel.label}</strong> (−${route.totalMin} Min.). ${added > 0 ? `Vor euch öffnen sich <strong>${added} neue unerkundete Hohlblock-Gänge</strong>! ` : ""}${sel.desc}`, true);
+        addChatMessage("narrator", `🎙️ Erzähler · ${sel.label}`, `Du läufst von <strong>${fromLbl}</strong> zu <strong>${sel.label}</strong> (−${route.totalMin} Min.). ${describeCurrentLocation()}`, true);
       });
 
+      document.getElementById("btn-go-e1")?.addEventListener("click", descendToFloor1);
+      document.getElementById("btn-s-loot")?.addEventListener("click", () => {
+        sel.searched = true; PLAYER.atk++; PLAYER.rw++; PLAYER.bag.push("🔧 Schwere Brechstange (+1 ATK) & Arbeitsjacke (+1 RW)");
+        syncHeader(); renderMap(sel.id);
+        addChatMessage("narrator", "🎒 Start-Ausrüstung gefunden!", `In den Trümmern sicherst du dir eine <strong>schwere Brechstange (+1 ATK)</strong> und eine robuste <strong>Arbeitsjacke (+1 RW)</strong>!${rollRareSecret(sel, map)}`, true);
+      });
+      document.getElementById("btn-s-pet")?.addEventListener("click", () => {
+        sel.searched = true;
+        if (!PLAYER.companion) PLAYER.companion = "Streuner Benni";
+        setRelation(PLAYER.companion, "💚 Treuer Start-Begleiter", "text-emerald-400", "Folgt dir freiwillig in die Tiefe!");
+        PLAYER.atk++;
+        addComicPanel("assets/christian.jpg", "NEUER BEGLEITER · OBERFLÄCHE", `${PLAYER.name}: „Komm mit, Kleiner.“`, `${PLAYER.companion} schließt sich dir an!`);
+        syncHeader(); renderMap(sel.id);
+        addChatMessage("narrator", "🐕 Begleiter gefunden!", `Der zitternde Hund fasst Vertrauen und trottet direkt an deine Seite (<strong>${PLAYER.companion}</strong> · +1 Kampf-Synergie)!`, true);
+      });
+      document.getElementById("dlg-help")?.addEventListener("click", () => {
+        sel.talked = true; PLAYER.potions++; PLAYER.bag.push("🧪 1× Verband von Elena");
+        setRelation("Elena & Marko", "😊 Freundlich", "text-emerald-400", "Vertrauen dir — man sieht sich unten auf Ebene 1!");
+        syncHeader(); renderMap(sel.id);
+        addChatMessage("narrator", "🗣️ Dialog · Elena & Marko", `Elena atmet erleichtert auf: <em>„Danke… wir dachten, wir wären allein. Hier, nimm diesen Verband — wir treffen uns unten bei der Treppe!“</em> (+1 Heiltrank · Einstellung: <strong>😊 Freundlich</strong>).`, true);
+      });
+      document.getElementById("dlg-ignore")?.addEventListener("click", () => {
+        sel.talked = true;
+        setRelation("Elena & Marko", "😐 Neutral / Distanziert", "text-slate-400", "Du hast dich rausgehalten.");
+        syncHeader(); renderMap(sel.id);
+        addChatMessage("narrator", "🎙️ Erzähler", `Du hältst Abstand und gehst weiter — im Chaos weiß man nie, wem man trauen kann. (Einstellung: <strong>😐 Neutral</strong>).`, true);
+      });
+      document.getElementById("dlg-fight")?.addEventListener("click", () => { sel.talked = true; startSurfaceTutorialFight(info); });
+
+      document.getElementById("btn-sec-loot")?.addEventListener("click", () => {
+        sel.searched = true; PLAYER.gold += 50; PLAYER.boxes++; syncHeader(); renderMap(sel.id);
+        addChatMessage("system-ai", "🗝️ GEHEIME TRUHE!", `Du knackst die versteckte Kiste: <strong>+50 Gold &amp; +1 seltene Lootbox!</strong>`, true);
+      });
       document.getElementById("rest-btn")?.addEventListener("click", () => {
-        MAP_DATA.remainingSec -= 30 * 60; PLAYER.hp = PLAYER.maxHp; PLAYER.mp = PLAYER.maxMp;
-        updateViews(-10, "💤 Ausgeruht im Safe Room (−10 Views)."); syncHeader();
-        addChatMessage("narrator", "🎙️ Erzähler", `Im sicheren Licht von <strong>${sel.label}</strong> atmest du dreißig Minuten durch. Benni döst neben deinen Stiefeln — deine HP &amp; MP sind wieder bei <strong>100 %</strong>.`, true);
+        map.remainingSec -= 30*60; PLAYER.hp = PLAYER.maxHp; PLAYER.mp = PLAYER.maxMp;
+        updateViews(-10, "💤 Ausgeruht (−10 Views)."); syncHeader();
+        addChatMessage("narrator", "🛡️ Safe Room", `Du ruhst dich 30 Minuten aus — HP &amp; MP wieder auf <strong>100 %</strong>!`, true);
       });
-
       document.getElementById("btn-grind")?.addEventListener("click", () => {
-        const planned = parseInt(document.getElementById("grind-time").value, 10);
-        const interrupted = Math.random() < Math.min(0.55, 0.14 + planned / 240);
-        const actual = interrupted ? Math.max(5, Math.round(planned * (0.4 + Math.random()*0.4) / 5)*5) : planned;
-        MAP_DATA.remainingSec -= actual * 60;
-        const m1 = ["Hohlblock-Kobolde (Lvl 2)", "Sporen-Kriecher (Lvl 2)", "Kegel-Goblins (Lvl 3)", "Kanal-Ratten (Lvl 1)"][Math.floor(Math.random()*4)];
-        const c1 = Math.max(1, Math.round(actual/12)) + d(2), xp = c1 * 28 + d(15), gold = c1 * 5 + d(6);
-        const loot = ["Kleiner Heiltrank", "Zünd-Kapsel", "Schrott-Platte", "Sporen-Beutel", "Kupfer-Spule"][Math.floor(Math.random()*5)];
-        if (loot === "Kleiner Heiltrank") PLAYER.potions++;
-        PLAYER.gold += gold; PLAYER.bag.push(`1× ${loot}`);
-        const lvlUp = addXp(xp);
-        const ev = interrupted ? [{ icon:"⚠️", t:"Fremde Crawler im Korridor!", d:"Zwei argwöhnische Crawler tauchen im Nebel auf." }, { icon:"💣", t:"Druckplatten-Falle!", d:"Zischen aus der Wand — du wirfst dich zur Seite (−3 HP)!", dmg:3 }, { icon:"📦", t:"Sponsor-Kapsel!", d:"Eine silberne Kapsel fällt aus dem Schacht (+15 Gold)!", bonusGold:15 }][Math.floor(Math.random()*3)] : null;
-        if (ev?.dmg) PLAYER.hp = Math.max(1, PLAYER.hp - ev.dmg);
-        if (ev?.bonusGold) PLAYER.gold += ev.bonusGold;
+        const mins = parseInt(document.getElementById("grind-time").value, 10);
+        map.remainingSec -= mins * 60;
+        const c1 = Math.max(1, Math.round(mins/12)) + d(2), xp = c1*28 + d(15), gold = c1*5 + d(6);
+        PLAYER.gold += gold; const lu = addXp(xp);
         VIEWER.grindStreak++;
-        const vDelta = ev ? 30 + d(45) : (VIEWER.grindStreak >= 2 ? -(18 + VIEWER.grindStreak * 10) : 4 + d(8));
-        if (ev) VIEWER.grindStreak = 0;
-        updateViews(vDelta, ev ? `🔥 Drama beim Grinden (${ev.t})` : (vDelta < 0 ? "📉 Monotones Grinden langweilt den Chat!" : "👁️ Solide Jagd."));
+        const vd = VIEWER.grindStreak >= 2 ? -(18 + VIEWER.grindStreak*10) : 6 + d(8);
+        updateViews(vd, vd < 0 ? "📉 Monotones Grinden langweilt den Chat!" : "👁️ Solide Jagd.");
         syncHeader();
-        addChatMessage("narrator", "🎙️ Erzähler", `⚔️ <strong>${actual} Min. Jagd in ${sel.label}:</strong> Ihr schaltet <strong>${c1}× ${m1}</strong> aus (+${xp} XP${lvlUp?' · <strong>🎉 LEVEL UP!</strong>':''}, +${gold} Gold, Loot: <em>1× ${loot}</em> · 👁️ ${vDelta>=0?'+':''}${vDelta} Views). ${ev ? `<br/><strong class="text-amber-300">${ev.icon} Unterbrochen: ${ev.t}</strong> ${ev.d}` : ""}`, true);
+        addChatMessage("narrator", `⚔️ Jagd (${mins} Min.)`, `Besiegt: <strong>${c1}× Ebene-1-Mobs</strong> · +${xp} XP${lu?' (<strong>🎉 LEVEL UP!</strong>)':''} · +${gold} Gold · 👁️ ${vd>=0?'+':''}${vd} Views.`, true);
       });
-
       document.getElementById("btn-boss")?.addEventListener("click", () => {
-        VIEWER.grindStreak = 0; const boost = 70 + d(80);
-        updateViews(boost, `🔥 BOSS BATTLE in ${sel.label}! +${boost} Zuschauer!`);
-        const BOSSES = [
-          { name:"DER KEGELKÖNIG VON BAHN 7", rank:"🟤 Bezirksboss", isSilver:false, lvl:3, maxHp:56, vtd:14, rw:2, atk:6, dmg:7, img:"assets/e1_bosse.jpg", weak:"Feuer / Kette an den Füßen (+7 Schaden)", keys:["feuer","brand","kette","bein","fuß","kegel","stolper","werf"], intro:"Ein überdimensionierter Goblin mit Plastikkrone und drei explodierenden Bowlingkugeln. Er hasst Menschen ohne Leihschuhe." },
-          { name:"DIE PILZ-MATRIARCHIN", rank:"🟤 Bezirksboss", isSilver:false, lvl:4, maxHp:64, vtd:14, rw:2, atk:7, dmg:8, img:"assets/boss.jpg", weak:"Feuer / Hitze auf den Sporen-Hut (+8 Schaden)", keys:["feuer","brand","flamme","hut","spore","hitze","fackel","anzünd"], intro:"Einst ein friedlicher Champignon — bis die Borant-Genetiker ihr Beine, schlechte Laune und hochbrennbare Sporen gaben." },
-          { name:"BR-420 „VERSPÄTUNG“", rank:"⚪ Bereichsboss", isSilver:true, lvl:8, maxHp:105, vtd:16, rw:4, atk:9, dmg:10, img:"assets/e1_bosse.jpg", weak:"Strom / Säure auf die Kabel-Kupplungen (+10 Schaden)", keys:["strom","blitz","säure","kabel","schiene","gleis","glas","decke"], intro:"Ein entgleister S-Bahn-Triebwagen voller Wut. Sein Zielanzeiger blinkt unaufhörlich: ‚Zug fällt heute aus — für EUCH.‘" }
-        ];
-        if (!sel.boss) { const t = sel.id==="E2"?BOSSES[1]:(sel.id==="E3"?BOSSES[0]:BOSSES[Math.floor(Math.random()*BOSSES.length)]); sel.boss = { ...t, hp:t.maxHp, analyzed:false, bound:false }; }
-        const b = sel.boss, st = { rd: 1, over: false, logs: [] };
-        addChatMessage("system-ai", "🎺 SYSTEM-KI · BOSS BATTLE!", `<strong>${b.name}</strong> (${b.rank})<br/><em>„${b.intro}“</em><br/>Die Stahltüren knallen zu, die Zeit friert für einen Herzschlag ein — dann läuft sie wieder an! (+${boost} Views)`, true, "assets/audio/boss_intro.wav");
-
+        VIEWER.grindStreak = 0; const boost = 70 + d(80); updateViews(boost, `🔥 BOSS BATTLE!`);
+        const b = sel.id==="E2"
+          ? { name:"DIE PILZ-MATRIARCHIN", rank:"🟤 Bezirksboss", lvl:4, hp:60, maxHp:60, vtd:14, rw:2, atk:7, dmg:7, img:"assets/boss.jpg", weak:"Feuer auf den Sporen-Hut", keys:["feuer","brand","flamme","spore"] }
+          : { name:"DER KEGELKÖNIG VON BAHN 7", rank:"🟤 Bezirksboss", lvl:3, hp:54, maxHp:54, vtd:14, rw:2, atk:6, dmg:7, img:"assets/e1_bosse.jpg", weak:"Feuer / Kette an den Füßen", keys:["feuer","brand","kette","kegel","strom"] };
+        addChatMessage("system-ai", "🎺 BOSS BATTLE!", `<strong>${b.name}</strong> (${b.rank}) · Türen verriegelt, Zeit friert ein! (+${boost} Views)`, true, "assets/audio/boss_intro.wav");
+        const st = { rd:1, over:false, logs:[] };
         info.querySelector(".action-box")?.remove();
         const box = document.createElement("div");
         box.className = "action-box p-3 rounded-lg bg-[#121a28] border-2 border-rose-500/80 space-y-2 text-xs";
-        box.innerHTML = `<div class="flex justify-between"><strong class="text-rose-400">🎺 BOSS: ${b.name}</strong><span class="font-mono text-[10px] text-rose-300">${b.rank}</span></div>
-          <div id="b-bars" class="p-2 rounded bg-[#090d14] border border-[#283852] space-y-1"></div>
-          <div id="b-logs" class="max-h-24 overflow-y-auto space-y-1 text-[11px]"></div>
-          <div id="b-ctrl" class="space-y-2">
-            <div id="b-deck" class="grid grid-cols-3 sm:grid-cols-6 gap-1"></div>
-            <div class="flex gap-1.5"><input id="b-free" type="text" placeholder="Kreative Stunt-Idee (z. B. Feuer auf Sporen)..." class="flex-1 px-2 py-1 rounded bg-[#090d14] border border-amber-400/50 text-[11px] text-white"/><button id="b-run-free" class="game-btn px-2.5 py-1 rounded bg-amber-400 text-[#111827] font-bold text-[10px] cursor-pointer">⚡ Stunt!</button></div>
-          </div>`;
+        box.innerHTML = `<div class="font-bold text-rose-400">🎺 ${b.name}</div><div id="b-bars" class="text-[10px] font-mono"></div><div id="b-logs" class="space-y-1 text-[11px] max-h-24 overflow-y-auto"></div><div id="b-ctrl" class="space-y-1.5"><div id="b-deck" class="grid grid-cols-3 sm:grid-cols-6 gap-1"></div><div class="flex gap-1.5"><input id="b-free" type="text" placeholder="Kreative Stunt-Idee..." class="flex-1 px-2 py-1 rounded bg-[#090d14] border border-amber-400/50 text-[11px] text-white"/><button id="b-run" class="game-btn px-2.5 py-1 rounded bg-amber-400 text-[#071320] font-bold text-[10px] cursor-pointer">⚡ Stunt!</button></div></div>`;
         info.appendChild(box);
-
-        const renderB = () => {
-          const pct = Math.max(0, Math.round(b.hp / b.maxHp * 100));
-          box.querySelector("#b-bars").innerHTML = `<div class="flex justify-between font-mono text-[10px]"><span class="text-rose-400 font-bold">💀 ${b.name} ${b.bound?'🌿[GEFESSELT]':''}</span><span>${b.analyzed?`Lvl ${b.lvl} · ${b.hp}/${b.maxHp} HP · VTD ${b.vtd} · RW ${b.rw}`:`~${pct}% (🔍 Analyse)`}</span></div><div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-rose-500 transition-all" style="width:${pct}%"></div></div>${b.analyzed?`<div class="text-[10px] text-amber-400">🔍 ${b.weak}</div>`:''}`;
-          const lg = box.querySelector("#b-logs"); lg.innerHTML = st.logs.slice(-4).map(x=>`<div class="p-1 rounded bg-[#090d14]">${x}</div>`).join(""); lg.scrollTop = lg.scrollHeight;
+        const rb = () => {
+          box.querySelector("#b-bars").innerHTML = `Boss HP: <strong>${b.hp}/${b.maxHp}</strong> ${b.analyzed?`· VTD ${b.vtd} · RW ${b.rw} · 🔍 ${b.weak}`:'(🔍 Analyse für Stats)'}`;
+          box.querySelector("#b-logs").innerHTML = st.logs.slice(-4).map(x=>`<div class="p-1 rounded bg-[#090d14]">${x}</div>`).join("");
         };
-
-        const runTurn = (kind, txt) => {
+        const turn = (k, txt) => {
           if (st.over) return;
-          let def = false, pMsg = "", vg = 0;
-          if (kind==="analyze") { b.analyzed=true; vg=15; pMsg=`🔍 Analyse: Schwachstelle entdeckt (${b.weak})!`; }
-          else if (kind==="defend") { def=true; vg=-5; pMsg=`🛡️ Deckung (+4 VTD, ½ Schaden).`; }
-          else if (kind==="item") { if (PLAYER.potions>0){ PLAYER.potions--; PLAYER.hp=Math.min(PLAYER.maxHp,PLAYER.hp+12); pMsg=`🧪 Heiltrank: +12 HP!`; } else pMsg=`⚠️ Keine Tränke!`; }
-          else if (kind==="spell") { if (PLAYER.mp>=8){ PLAYER.mp-=8; const r=d(10)+d(10)+PLAYER.atk; if(r>=b.vtd){ b.bound=true; const dm=d(6)+2; b.hp=Math.max(0,b.hp-dm); vg=25; pMsg=`🌿 Ranken-Fessel ✅ (${dm} Schaden, gefesselt)!`; } else pMsg=`🌿 Ranken-Fessel ❌!`; } else pMsg=`⚠️ Zu wenig MP!`; }
-          else if (kind==="shoot"||kind==="melee") { const r=d(10)+d(10)+PLAYER.atk, evtd=b.vtd-(b.bound?2:0); if(r>=evtd){ const dm=Math.max(2,d(8)+d(4)+PLAYER.lvl-b.rw); b.hp=Math.max(0,b.hp-dm); vg=16; pMsg=`${kind==='shoot'?'🔫':'⚔️'} Treffer ✅: ${dm} Schaden!`; } else pMsg=`❌ Verfehlt!`; }
-          else { const hw=b.keys.some(k=>(txt||"").toLowerCase().includes(k)), r=d(10)+d(10)+PLAYER.atk+(hw?2:0); if(r>=13){ const dm=Math.max(4,d(6)+d(6)+4+(hw?8:0)-Math.max(0,b.rw-1)); b.hp=Math.max(0,b.hp-dm); vg=55+(hw?55:0); if(hw&&Math.random()<0.5) b.bound=true; pMsg=`✨ Stunt „${txt}“ ✅: <strong>${dm} Schaden</strong>${hw?' 🎯 SCHWACHSTELLE!':''} 🔥 +${vg} Views!`; } else { vg=12; pMsg=`✨ Stunt ❌ — knapp vorbei (+12 Views)!`; } }
-          if (vg) updateViews(vg);
-
-          if (b.hp <= 0) {
-            st.over = true; const xp=b.isSilver?260:120, gold=b.isSilver?60:28, vb=b.isSilver?220:125;
-            PLAYER.gold+=gold; PLAYER.boxes++; if(b.isSilver) PLAYER.silverBosses++; else PLAYER.bronzeBosses++;
-            const lu = addXp(xp); updateViews(vb, `🏆 ${b.name} BESIEGT!`);
-            sel.grind=false; sel.type="clear"; sel.desc=`✓ Boss (${b.name}) besiegt! Sektor sicher.`;
+          let def=false, pm="";
+          if (k==="analyze"){ b.analyzed=true; pm="🔍 Schwachstelle aufgedeckt!"; updateViews(15); }
+          else if (k==="defend"){ def=true; pm="🛡️ Deckung (+4 VTD)."; }
+          else if (k==="item"){ if(PLAYER.potions>0){ PLAYER.potions--; PLAYER.hp=Math.min(PLAYER.maxHp,PLAYER.hp+12); pm="🧪 +12 HP!"; } else pm="⚠️ Kein Trank!"; }
+          else if (k==="spell"){ if(PLAYER.mp>=8){ PLAYER.mp-=8; b.bound=true; const dm=d(6)+3; b.hp=Math.max(0,b.hp-dm); pm=`🌿 Gefesselt & ${dm} Schaden!`; } else pm="⚠️ Zu wenig MP!"; }
+          else if (k==="free"){ const hw=b.keys.some(w=>(txt||"").toLowerCase().includes(w)); const dm=d(6)+d(6)+(hw?10:4); b.hp=Math.max(0,b.hp-dm); const vg=hw?95:45; updateViews(vg); pm=`✨ Stunt „${txt}“: <strong>${dm} Schaden</strong>${hw?' 🎯 SCHWACHSTELLE!':''} (+${vg} Views)!`; }
+          else { const r=d(10)+d(10)+PLAYER.atk; if(r>=b.vtd){ const dm=Math.max(2,d(8)+4-b.rw); b.hp=Math.max(0,b.hp-dm); pm=`⚔️ Treffer (${r}): ${dm} Schaden!`; } else pm=`❌ Verfehlt (${r})!`; }
+          if (b.hp<=0) {
+            st.over=true; PLAYER.gold+=30; PLAYER.boxes++; PLAYER.bronzeBosses++; const lu=addXp(130); updateViews(130);
+            sel.grind=false; sel.type="clear"; sel.desc=`✓ Boss (${b.name}) besiegt!`;
             const rev = expandFrontier({ ...sel, type:"unknown", label:sel.label });
-            COMIC_PANELS.push({ img:b.img, cap:`BOSS BESIEGT · ${b.name}`, left:`Christian: „Der steht nicht mehr auf.“`, right:`🏆 +${xp} XP · +${vb} Views`, isAi:true });
-            renderComic(); syncHeader();
-            addChatMessage("narrator", "🏆 SIEG!", `<strong>${b.name}</strong> bricht krachend zusammen! Du erhältst <strong>+${xp} XP</strong>${lu?' (<strong>🎉 LEVEL UP!</strong>)':''}, <strong>+${gold} Gold</strong>, <strong>1 Lootbox</strong> und <strong>+${vb} Zuschauer</strong> — und ${rev} neue Gänge öffnen sich auf der Karte!`, true);
-            box.querySelector("#b-ctrl").innerHTML = `<button id="b-done" class="game-btn px-2.5 py-1 rounded bg-emerald-400 text-[#071320] font-bold text-[10px] cursor-pointer">🗺️ Karte aktualisieren</button>`;
-            box.querySelector("#b-done").addEventListener("click", () => renderMap(sel.id));
-            renderB(); return;
+            addComicPanel(b.img, `BOSS BESIEGT · ${b.name}`, `${PLAYER.name}: „Geschafft!“`, `🏆 +130 XP · +130 Views`, true);
+            syncHeader();
+            addChatMessage("narrator", "🏆 BOSS BESIEGT!", `<strong>${b.name}</strong> fällt! +130 XP${lu?' (<strong>🎉 LEVEL UP!</strong>)':''}, +30 Gold, +1 Lootbox &amp; ${rev} neue Gänge aufgedeckt!`, true);
+            box.querySelector("#b-ctrl").innerHTML = `<button id="b-fin" class="game-btn px-2.5 py-1 rounded bg-emerald-400 text-[#071320] font-bold text-[10px] cursor-pointer">🗺️ Karte aktualisieren</button>`;
+            box.querySelector("#b-fin").addEventListener("click", () => renderMap(sel.id));
+            rb(); return;
           }
-          let bMsg = "";
-          if (b.bound) { b.bound=false; bMsg=`🌿 Boss gefesselt!`; }
-          else { const br=d(10)+d(10)+b.atk, pv=PLAYER.vtd+(def?4:0); if(br>=pv){ let raw=b.dmg+d(4)-PLAYER.rw; if(def) raw=Math.ceil(raw/2); const dl=Math.max(1,raw); PLAYER.hp=Math.max(0,PLAYER.hp-dl); bMsg=`💥 Boss trifft dich (−${dl} HP)!`; } else bMsg=`💨 Ausgewichen!`; }
-          st.logs.push(`<strong>R${st.rd}:</strong> ${pMsg} · ${bMsg}`); st.rd++;
-          if (PLAYER.hp<=0) { st.over=true; PLAYER.hp=1; addChatMessage("narrator","☠️ KRITISCH","Benni zieht dich schwer verletzt aus dem Raum — ab in den Safe Room!", true); }
-          syncHeader(); renderB();
+          let bm = b.bound ? (b.bound=false, "🌿 Gefesselt!") : (d(10)+d(10)+b.atk >= PLAYER.vtd+(def?4:0) ? (PLAYER.hp=Math.max(1,PLAYER.hp-Math.max(1,(def?3:6)-PLAYER.rw)), "💥 Boss trifft!") : "💨 Ausgewichen!");
+          st.logs.push(`<strong>R${st.rd++}:</strong> ${pm} · ${bm}`); syncHeader(); rb();
         };
-
-        box.querySelector("#b-deck").innerHTML = BASE_ACTIONS.map(a => `<button data-k="${a.kind}" class="game-btn px-1.5 py-1.5 rounded bg-[#090d14] border border-[#283852] hover:border-sky-400 font-semibold text-[10px] cursor-pointer">${a.icon} ${a.label}</button>`).join("");
-        box.querySelectorAll("[data-k]").forEach(btn => btn.addEventListener("click", () => runTurn(btn.getAttribute("data-k"), "")));
-        box.querySelector("#b-run-free").addEventListener("click", () => { const inp=box.querySelector("#b-free"); if(inp.value.trim()){ runTurn("free", inp.value.trim()); inp.value=""; } });
-        box.querySelector("#b-free").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); box.querySelector("#b-run-free").click(); } });
-        renderB();
+        box.querySelector("#b-deck").innerHTML = BASE_ACTIONS.map(a=>`<button data-k="${a.kind}" class="game-btn px-1.5 py-1 rounded bg-[#090d14] border border-[#283852] text-[10px] cursor-pointer">${a.icon} ${a.label}</button>`).join("");
+        box.querySelectorAll("[data-k]").forEach(btn=>btn.addEventListener("click",()=>turn(btn.getAttribute("data-k"),"")));
+        box.querySelector("#b-run").addEventListener("click",()=>{ const i=box.querySelector("#b-free"); if(i.value.trim()){ turn("free",i.value.trim()); i.value=""; } });
+        rb();
       });
     }
 
-    // === GUIDE, LOOTBOX & UI EVENTS ===
+    // === GUIDE, LOOTBOX & CONTROLS ===
     const GUIDE_TXT = {
-      combat: "<strong>⚔️ Kampf &amp; 2W10:</strong> <code>2W10 + Angriff</code> gegen Gegner-VTD. Mit <strong>🔍 Analyse</strong> deckst du Stats &amp; Schwachstellen auf.",
-      wounds: "<strong>🩸 Wundstufen:</strong> Weniger HP = Abzüge auf Proben. Im <strong>🛡️ Safe Room</strong> heilst du kostenlos auf 100 %.",
-      map: "<strong>🗺️ Karte &amp; Grinden:</strong> Klicke Räume oder <code>?</code>-Gänge an → <strong>🚶 Dorthin laufen</strong>. Neue Gänge spawnen 1–3 weitere Pfade!",
-      views: "<strong>👁️ Zuschauer:</strong> Risiko, Bosse &amp; Stunts steigern Views (Fan-Boxen ab 250 / 1.000 / 5.000 / 25.000). Monotones Grinden vertreibt sie.",
-      stunts: "<strong>✨ Stunts:</strong> Kreative Ideen im Bosskampf treffen Schwachstellen und bringen massig Extra-Views.",
-      stasis: "<strong>⏳ Stasis:</strong> Zu frühes Absteigen friert dich ein — in den letzten 6 Stunden entfällt die Stasis."
+      combat: "<strong>⚔️ Kampf:</strong> <code>2W10 + ATK</code> gegen Gegner-VTD. Mit 🔍 Analyse siehst du Stats &amp; Schwachstellen.",
+      wounds: "<strong>🩸 Wundstufen:</strong> Weniger HP = Abzüge. Im Safe Room heilst du kostenlos voll.",
+      map: "<strong>🗺️ Karte &amp; Geheimnisse:</strong> Neue <code>?</code>-Gänge erweitern die Karte. Beim genauen Umsehen kannst du selten geheime Truhen oder Geheimgänge entdecken!",
+      views: "<strong>👁️ Zuschauer:</strong> Risiko &amp; Bosse bringen bessere Fan-Boxen (250 / 1.000 / 5.000 / 25.000 Views).",
+      stunts: "<strong>✨ Stunts:</strong> Kreative Ideen im Bosskampf treffen Schwachstellen und generieren massig Views.",
+      stasis: "<strong>⏳ Stasis:</strong> Erst in den letzten 6 Stunden einer Ebene entfällt die Stasis beim Abstieg."
     };
     document.querySelectorAll(".guide-q").forEach(b => b.addEventListener("click", () => {
       const a = GUIDE_TXT[b.getAttribute("data-q")];
       document.getElementById("guide-answer").innerHTML = a;
-      addChatMessage("narrator", "🎓 Game Guide", a, true);
+      addChatMessage("narrator", "🎓 Safe-Room Guide", a, true);
     }));
-
     document.getElementById("btn-open-box").addEventListener("click", () => {
-      if (PLAYER.boxes <= 0) { document.getElementById("box-result").textContent = "Keine Boxen übrig — besiege einen Boss!"; return; }
+      if (PLAYER.boxes <= 0) { document.getElementById("box-result").textContent = "Keine Boxen übrig!"; return; }
       PLAYER.boxes--;
-      const pick = [{ t:"🛡️ Verstärkte Weste (+1 RW!)", fn:()=>{ PLAYER.rw++; PLAYER.bag.push("🛡️ Verstärkte Weste (+1 RW)"); } }, { t:"🔫 Präzisions-Lauf (+1 ATK!)", fn:()=>{ PLAYER.atk++; PLAYER.bag.push("🔫 Präzisions-Lauf (+1 ATK)"); } }, { t:"🧪 2× Heiltrank & +25 Gold!", fn:()=>{ PLAYER.potions+=2; PLAYER.gold+=25; } }, { t:"🥾 Feder-Sohlen (+1 VTD!)", fn:()=>{ PLAYER.vtd++; PLAYER.bag.push("🥾 Feder-Sohlen (+1 VTD)"); } }][Math.floor(Math.random()*4)];
-      pick.fn(); syncHeader();
+      const pick = [{ t:"🛡️ Verstärkte Weste (+1 RW!)", fn:()=>{ PLAYER.rw++; } }, { t:"🔫 Hand-Nagler (+1 ATK!)", fn:()=>{ PLAYER.atk++; } }, { t:"🧪 2× Heiltrank & +25 Gold!", fn:()=>{ PLAYER.potions+=2; PLAYER.gold+=25; } }][d(3)-1];
+      pick.fn(); PLAYER.bag.push(pick.t); syncHeader();
       document.getElementById("box-result").innerHTML = `<span class="text-amber-300 font-bold">✨ Ausgepackt:</span> ${pick.t}`;
-      addChatMessage("system-ai", "🎁 LOOTBOX GEÖFFNET!", `Du knackst die Kiste und findest: <strong>${pick.t}</strong>`, true);
+      addChatMessage("system-ai", "🎁 LOOTBOX!", `Ausgepackt: <strong>${pick.t}</strong>`, true);
     });
 
-    // Chat Controls
     document.getElementById("chat-send").addEventListener("click", () => { const i=document.getElementById("chat-input"); handlePlayerChat(i.value); i.value=""; });
     document.getElementById("chat-input").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); document.getElementById("chat-send").click(); } });
     document.querySelectorAll(".qchat").forEach(b => b.addEventListener("click", () => handlePlayerChat(b.getAttribute("data-qchat"))));
     document.getElementById("chat-voice").addEventListener("click", () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { alert("Spracheingabe in diesem Browser nicht verfügbar — nutze die Smartphone-Tastatur-Diktierfunktion!"); return; }
-      const rec = new SR(); rec.lang = "de-DE";
-      const btn = document.getElementById("chat-voice"); btn.textContent = "🔴";
-      rec.onresult = ev => { document.getElementById("chat-input").value = ev.results[0][0].transcript; btn.textContent = "🎤"; };
-      rec.onerror = rec.onend = () => { btn.textContent = "🎤"; };
-      rec.start();
+      if (!SR) { alert("Spracheingabe hier nicht verfügbar — nutze die Tastatur-Diktierfunktion!"); return; }
+      const rec = new SR(); rec.lang="de-DE"; rec.onresult = ev => { document.getElementById("chat-input").value = ev.results[0][0].transcript; }; rec.start();
     });
-
-    // TTS & Gemini Key Settings
     document.getElementById("btn-tts-toggle").addEventListener("click", () => {
       AUTO_TTS = !AUTO_TTS;
-      const b = document.getElementById("btn-tts-toggle");
-      b.textContent = AUTO_TTS ? "🔊 Vorlesen AN" : "🔇 Stumm";
-      b.className = AUTO_TTS ? "game-btn px-2 py-1 rounded bg-emerald-500/20 border border-emerald-400 text-[10px] font-bold text-emerald-300 cursor-pointer" : "game-btn px-2 py-1 rounded bg-[#0d1523] border border-[#283852] text-[10px] font-semibold text-slate-300 cursor-pointer";
+      document.getElementById("btn-tts-toggle").textContent = AUTO_TTS ? "🔊 Auto-Audio AN" : "🔇 Auto-Audio AUS";
     });
-    document.getElementById("btn-ai-settings").addEventListener("click", () => {
-      const box = document.getElementById("ai-settings-box");
-      box.classList.toggle("hidden");
-      document.getElementById("gemini-key-inp").value = GEMINI_KEY;
-    });
-    document.getElementById("btn-save-key").addEventListener("click", () => {
-      GEMINI_KEY = document.getElementById("gemini-key-inp").value.trim();
-      localStorage.setItem("dcc_gemini_key", GEMINI_KEY);
-      updateAiModeUI();
-      document.getElementById("ai-settings-box").classList.add("hidden");
-      addChatMessage("narrator", "⚙️ System", GEMINI_KEY ? "🤖 <strong>Gemini Live-SL &amp; Hörbuch-TTS aktiviert!</strong> Schreib einfach frei in den Chat." : "Offline-Erzähler aktiv.");
-    });
-    document.getElementById("btn-clear-key").addEventListener("click", () => {
-      GEMINI_KEY = ""; localStorage.removeItem("dcc_gemini_key");
-      document.getElementById("gemini-key-inp").value = ""; updateAiModeUI();
-    });
+    document.getElementById("btn-ai-settings").addEventListener("click", () => { document.getElementById("ai-settings-box").classList.toggle("hidden"); document.getElementById("gemini-key-inp").value = GEMINI_KEY; });
+    document.getElementById("btn-save-key").addEventListener("click", () => { GEMINI_KEY = document.getElementById("gemini-key-inp").value.trim(); localStorage.setItem("dcc_gemini_key", GEMINI_KEY); updateAiModeUI(); document.getElementById("ai-settings-box").classList.add("hidden"); });
+    document.getElementById("btn-clear-key").addEventListener("click", () => { GEMINI_KEY=""; localStorage.removeItem("dcc_gemini_key"); document.getElementById("gemini-key-inp").value=""; updateAiModeUI(); });
 
-    // Mobile Switcher (Story <-> HUD)
-    const mobStory = document.getElementById("mob-story"), mobHud = document.getElementById("mob-hud");
-    const storyPane = document.getElementById("story-pane"), hudPane = document.getElementById("hud-pane");
-    mobStory.addEventListener("click", () => {
-      storyPane.classList.remove("hidden"); hudPane.classList.add("hidden");
-      mobStory.className = "flex-1 game-btn py-2 rounded-lg font-bold bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] border border-amber-300 cursor-pointer";
-      mobHud.className = "flex-1 game-btn py-2 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer";
-    });
-    mobHud.addEventListener("click", () => {
-      hudPane.classList.remove("hidden"); storyPane.classList.add("hidden");
-      mobHud.className = "flex-1 game-btn py-2 rounded-lg font-bold bg-gradient-to-b from-sky-400 to-sky-500 text-[#071320] border border-sky-300 cursor-pointer";
-      mobStory.className = "flex-1 game-btn py-2 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer";
-      setTimeout(fitAll, 30);
-    });
+    const mobStory=document.getElementById("mob-story"), mobHud=document.getElementById("mob-hud"), storyPane=document.getElementById("story-pane"), hudPane=document.getElementById("hud-pane");
+    mobStory.addEventListener("click", () => { storyPane.classList.remove("hidden"); hudPane.classList.add("hidden"); mobStory.className="flex-1 game-btn py-2 rounded-lg font-bold bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] border border-amber-300 cursor-pointer"; mobHud.className="flex-1 game-btn py-2 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer"; });
+    mobHud.addEventListener("click", () => { hudPane.classList.remove("hidden"); storyPane.classList.add("hidden"); mobHud.className="flex-1 game-btn py-2 rounded-lg font-bold bg-gradient-to-b from-sky-400 to-sky-500 text-[#071320] border border-sky-300 cursor-pointer"; mobStory.className="flex-1 game-btn py-2 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer"; setTimeout(fitAll, 30); });
 
-    // Tabs, Zoom & Pan
     document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
       const t = btn.dataset.tab;
       document.querySelectorAll(".tab-btn").forEach(b => {
+        if (b.classList.contains("hidden")) return;
         const a = b === btn;
         b.className = a ? "tab-btn game-btn px-3 py-1.5 rounded-lg font-bold bg-gradient-to-b from-sky-400 to-sky-500 text-[#071320] border border-sky-300 cursor-pointer" : "tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer";
       });
@@ -961,43 +965,54 @@ Aktueller Stand: ${PLAYER.name} (${PLAYER.role}${PLAYER.companion ? ', Begleiter
       if (t === "map") setTimeout(fitAll, 30);
     }));
     document.getElementById("btn-reset").addEventListener("click", () => location.reload());
-    document.getElementById("zoom-in").addEventListener("click", () => { CAM.zoom = Math.min(2.6, +(CAM.zoom*1.25).toFixed(2)); applyCamera(); });
-    document.getElementById("zoom-out").addEventListener("click", () => { CAM.zoom = Math.max(0.25, +(CAM.zoom/1.25).toFixed(2)); applyCamera(); });
-    document.getElementById("zoom-me").addEventListener("click", () => centerOn(MAP_DATA.current));
+    document.getElementById("zoom-in").addEventListener("click", () => { CAM.zoom=Math.min(2.6,+(CAM.zoom*1.25).toFixed(2)); applyCamera(); });
+    document.getElementById("zoom-out").addEventListener("click", () => { CAM.zoom=Math.max(0.25,+(CAM.zoom/1.25).toFixed(2)); applyCamera(); });
+    document.getElementById("zoom-me").addEventListener("click", () => centerOn(activeMap().current));
     document.getElementById("zoom-fit").addEventListener("click", fitAll);
-
     const svgEl = document.getElementById("map-svg");
-    svgEl.addEventListener("wheel", e => { e.preventDefault(); CAM.zoom = Math.max(0.25, Math.min(2.6, +(CAM.zoom*(e.deltaY<0?1.15:1/1.15)).toFixed(3))); applyCamera(); }, { passive: false });
+    svgEl.addEventListener("wheel", e => { e.preventDefault(); CAM.zoom=Math.max(0.25,Math.min(2.6,+(CAM.zoom*(e.deltaY<0?1.15:1/1.15)).toFixed(3))); applyCamera(); }, { passive:false });
     let drag=false, sx=0, sy=0, ocx=0, ocy=0;
     svgEl.addEventListener("pointerdown", e => { drag=true; window._drag=false; sx=e.clientX; sy=e.clientY; ocx=CAM.cx; ocy=CAM.cy; });
     window.addEventListener("pointermove", e => { if(!drag) return; const dx=e.clientX-sx, dy=e.clientY-sy; if(Math.hypot(dx,dy)>4) window._drag=true; const rc=svgEl.getBoundingClientRect(); CAM.cx=ocx-dx*((CAM.baseW/CAM.zoom)/rc.width); CAM.cy=ocy-dy*((CAM.baseH/CAM.zoom)/rc.height); applyCamera(); });
     window.addEventListener("pointerup", () => { drag=false; setTimeout(()=>{ window._drag=false; }, 30); });
 
-    // === BOOT: START AN DER OBERFLÄCHE (PROLOG!) ===
-    updateAiModeUI(); syncHeader(); updateViews(0); renderComic(); fitAll(); renderMap("E1");
+    // === BOOT: OBERFLÄCHEN-PROLOG (LEERE GRAPHIC NOVEL, KEIN SAFE-ROOM GUIDE) ===
+    updateAiModeUI(); syncHeader(); updateViews(0); renderComic(); fitAll(); renderMap("S1");
+    let uploadedPhotoData = "";
     addChatMessage(
       "narrator",
       "🎙️ PROLOG · DIE OBERFLÄCHE (HÖRBUCH)",
-      `Es ist ein ganz gewöhnlicher Abend — bis der Himmel plötzlich eisig blau flackert und die Gebäude um dich herum lautlos in sich zusammenstürzen. Direkt vor dir reißt der Boden auf und legt eine leuchtende Treppe in die Tiefe frei.<br/><br/><strong>Bevor deine Geschichte beginnt: Wer bist du — und wo genau bist du gerade?</strong>
+      `Es ist ein ganz gewöhnlicher Abend — bis der Himmel eisig blau flackert und sämtliche Gebäude lautlos in sich zusammenstürzen. Direkt in der Nähe reißt der Boden auf und legt eine leuchtende Treppe frei.<br/><br/><strong>Wer bist du — und wo befindest du dich gerade?</strong>
       <div id="prolog-form" class="mt-2.5 p-2.5 rounded-lg bg-[#090d14] border border-amber-400/50 space-y-2">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           <input id="p-name" type="text" placeholder="Dein Name (z. B. Christian)" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
           <input id="p-role" type="text" placeholder="Beruf / Alltag (z. B. Erzieher)" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
         </div>
-        <input id="p-place" type="text" placeholder="Wo bist du gerade? (z. B. beim Gassi gehen im Park, auf dem Parkplatz...)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
-        <input id="p-comp" type="text" placeholder="Begleiter / Haustier? (optional, z. B. Hund Benni)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
-        <button id="btn-start-story" class="w-full game-btn py-1.5 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🌍 Geschichte an diesem Ort starten</button>
+        <input id="p-place" type="text" placeholder="Wo bist du gerade? (z. B. Park, Parkplatz, Garten...)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        <input id="p-comp" type="text" placeholder="Begleiter / Tier dabei? (optional, z. B. Hund Benni)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        <input id="p-look" type="text" placeholder="Aussehen in Worten (optional, für die Graphic Novel)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        <div class="flex items-center justify-between gap-2 text-[10px] text-slate-300">
+          <label class="px-2 py-1 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 cursor-pointer">📷 Optional: Eigenes Foto wählen<input id="p-photo" type="file" accept="image/*" class="hidden"/></label>
+          <span id="p-photo-name" class="text-slate-400 truncate">Kein Foto gewählt</span>
+        </div>
+        <button id="btn-start-story" class="w-full game-btn py-1.5 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🌍 Geschichte an der Oberfläche starten</button>
       </div>`,
       false,
       "assets/audio/intro_surface.wav"
     );
+    document.getElementById("p-photo")?.addEventListener("change", (ev) => {
+      const f = ev.target.files?.[0]; if (!f) return;
+      document.getElementById("p-photo-name").textContent = "✓ " + f.name;
+      const rd = new FileReader(); rd.onload = () => { uploadedPhotoData = rd.result; }; rd.readAsDataURL(f);
+    });
     document.getElementById("btn-start-story")?.addEventListener("click", () => {
       const nm = document.getElementById("p-name").value.trim();
       const rl = document.getElementById("p-role").value.trim();
       const pl = document.getElementById("p-place").value.trim();
       const cp = document.getElementById("p-comp").value.trim();
+      const lk = document.getElementById("p-look").value.trim();
       document.getElementById("prolog-form")?.remove();
-      startSurfaceStory(nm || "Christian", rl || "Überlebender", cp, pl || "Auf einer nächtlichen Straße");
+      completeProlog(nm || "Christian", rl || "Überlebender", cp, pl || "Nächtliche Straße", lk, uploadedPhotoData);
     });
   </script>
 </body>
