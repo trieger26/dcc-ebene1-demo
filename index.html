@@ -693,9 +693,26 @@
       }
 
       const low = txt.toLowerCase();
-      const rep = /umseh|schau|such|blick|besonder/.test(low)
-        ? describeCurrentLocation()
-        : `Du handelst bei <strong>${curNode.label}</strong> (<em>„${txt}“</em>). Klicke <strong>👀 Genau umsehen</strong> oder nutze die Aktions- &amp; Proben-Tasten rechts auf der Karte!<br/><span class="text-slate-400">Was tust du?</span>`;
+      let rep = "";
+      // Erkennt echte OpenStreetMap-Orte (z. B. McDonald's, Rewe, Apotheke, Bäckerei, Café...) auch OHNE API-Key!
+      const matchedOsm = PLAYER.realPlaces.find(p => low.includes(p.name.toLowerCase().slice(0, Math.min(6, p.name.length))));
+      if (/umseh|schau|such|blick|besonder/.test(low)) {
+        rep = describeCurrentLocation();
+      } else if (matchedOsm || /mcdonald|burger|imbiss|restaurant|bäcker|café|cafe|supermarkt|rewe|aldi|lidl|edeka|apotheke|drogerie|dm|rossmann|kiosk|tankstelle|sparkasse|bank/.test(low)) {
+        const placeName = matchedOsm ? matchedOsm.name : (txt.match(/mcdonald'?s|rewe|aldi|lidl|edeka|apotheke|bäckerei|café|kiosk|supermarkt|drogerie|tankstelle|sparkasse/i)?.[0] || "dem eingestürzten Laden");
+        if (/mcdonald|burger|imbiss|restaurant|bäcker|café|cafe/.test(low)) {
+          PLAYER.potions++; PLAYER.bag.push(`🍔 Proviant & Metall-Pfannenwender aus ${placeName}`); syncHeader();
+          rep = `Du kletterst über die plattgedrückten Schaufenster-Reste von <strong>${placeName}</strong>. Zwischen verbogenen Edelstahl-Theken und zerplatzten Bechern findest du tatsächlich noch <strong>unversehrte Wasserflaschen, eingepackten Proviant (+1 Heilung)</strong> und einen schweren Metall-Pfannenwender! Irgendwo unter dem Schutt zischt noch leise eine geplatzte Getränkeleitung.<br/><span class="text-slate-400">Was tust du als Nächstes?</span>`;
+        } else if (/apotheke|drogerie|dm|rossmann/.test(low)) {
+          PLAYER.potions += 2; PLAYER.bag.push(`💊 Verbandszeug & Desinfektion aus ${placeName}`); syncHeader();
+          rep = `In den flachgedrückten Regalen von <strong>${placeName}</strong> wühlst du vorsichtig zwischen Scherben und findest <strong>zwei intakte Verbandspakete (+2 Heilung)</strong> sowie Desinfektionsspray!<br/><span class="text-slate-400">Was tust du?</span>`;
+        } else {
+          PLAYER.bag.push(`🎒 Nützliches Alltagswerkzeug aus ${placeName}`); syncHeader();
+          rep = `Du kämpfst dich in die eingestürzten Überreste von <strong>${placeName}</strong> vor. Die Decke liegt wie eine schwere Platte auf den Regalen, aber am Rand kannst du <strong>brauchbare Vorräte und Werkzeug</strong> herausziehen, bevor Staub von oben nachrieselt.<br/><span class="text-slate-400">Was tust du?</span>`;
+        }
+      } else {
+        rep = `Du setzt deine Aktion bei <strong>${curNode.label}</strong> um (<em>„${txt}“</em>). ${!GEMINI_KEY ? '<br/><span class="text-[10px] text-sky-300">💡 Tipp: Für völlig freie KI-Story-Reaktionen auf jede Idee &amp; echte Comic-Zeichnung deines Fotos trag oben unter <strong>⚙️ KI</strong> deinen Gemini-Key ein!</span>' : ''}<br/><span class="text-slate-400">Was tust du?</span>`;
+      }
       addChatMessage("narrator", `🎙️ Erzähler · ${curNode.label}`, rep, true);
     }
 
@@ -1108,10 +1125,38 @@
     document.getElementById("chat-send").addEventListener("click", () => { const i=document.getElementById("chat-input"); handlePlayerChat(i.value); i.value=""; });
     document.getElementById("chat-input").addEventListener("keydown", e => { if(e.key==="Enter"){ e.preventDefault(); document.getElementById("chat-send").click(); } });
     document.querySelectorAll(".qchat").forEach(b => b.addEventListener("click", () => handlePlayerChat(b.getAttribute("data-qchat"))));
+    let voiceRec = null;
     document.getElementById("chat-voice").addEventListener("click", () => {
+      const btn = document.getElementById("chat-voice");
+      const inp = document.getElementById("chat-input");
+      if (voiceRec) { voiceRec.stop(); voiceRec = null; btn.textContent = "🎤"; btn.classList.remove("border-rose-500","animate-pulse"); return; }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { alert("Spracheingabe hier nicht verfügbar — nutze die Tastatur-Diktierfunktion!"); return; }
-      const rec = new SR(); rec.lang="de-DE"; rec.onresult = ev => { document.getElementById("chat-input").value = ev.results[0][0].transcript; }; rec.start();
+      if (!SR) {
+        addChatMessage("narrator", "🎤 Mikrofon-Hinweis", "Dieser Browser unterstützt die Web-Speech-API leider nicht direkt. Nutze einfach <strong>Chrome/Edge</strong>, die <strong>Handy-Tastatur-Diktierfunktion</strong> oder am Windows-PC <strong>Win + H</strong> direkt im Textfeld!");
+        return;
+      }
+      try {
+        voiceRec = new SR();
+        voiceRec.lang = "de-DE";
+        voiceRec.interimResults = true;
+        voiceRec.continuous = false;
+        btn.textContent = "🔴";
+        btn.classList.add("border-rose-500", "animate-pulse");
+        inp.focus();
+        voiceRec.onresult = (ev) => {
+          let txt = "";
+          for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+          inp.value = txt;
+        };
+        voiceRec.onerror = (ev) => {
+          btn.textContent = "🎤"; btn.classList.remove("border-rose-500", "animate-pulse"); voiceRec = null;
+          addChatMessage("narrator", "🎤 Mikrofon blockiert", `Fehler: <code>${ev.error}</code>. Im eingebauten Vorschau-Browser ist das Mikrofon oft gesperrt — öffne die URL direkt in <strong>Chrome auf dem Smartphone/PC</strong> oder nutze im Textfeld das Tastatur-Mikrofon (Windows: <strong>Win + H</strong>)!`);
+        };
+        voiceRec.onend = () => { btn.textContent = "🎤"; btn.classList.remove("border-rose-500", "animate-pulse"); voiceRec = null; };
+        voiceRec.start();
+      } catch (e) {
+        btn.textContent = "🎤"; btn.classList.remove("border-rose-500", "animate-pulse"); voiceRec = null;
+      }
     });
     document.getElementById("btn-tts-toggle").addEventListener("click", () => { AUTO_TTS = !AUTO_TTS; document.getElementById("btn-tts-toggle").textContent = AUTO_TTS ? "🔊 Auto AN" : "🔇 Auto AUS"; });
     document.getElementById("btn-ai-settings").addEventListener("click", () => { document.getElementById("ai-settings-box").classList.toggle("hidden"); document.getElementById("gemini-key-inp").value = GEMINI_KEY; });
