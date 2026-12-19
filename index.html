@@ -257,6 +257,7 @@
       skills: {
         tier:    { name: "🐾 Tierführung", attr: "CHA", val: 2 },
         reden:   { name: "🗣️ Überreden",   attr: "CHA", val: 2 },
+        drohen:  { name: "😠 Bedrohen",    attr: "STR", val: 2 },
         schloss: { name: "🔓 Schlösser",   attr: "GES", val: 2 },
         kraft:   { name: "💪 Aufbrechen",  attr: "STR", val: 2 },
         schleich:{ name: "👤 Schleichen",  attr: "GES", val: 2 },
@@ -266,9 +267,11 @@
     };
 
     const STRAY_SPECIES = [
-      { kind: "zerzauster Mischlingshund", desc: "Ein kräftiger, zitternder Mischlingshund ohne Halsband oder Marke kauert zwischen umgestürzten Kisten." },
-      { kind: "verängstigter Schäferhund", desc: "Ein schlanker Schäferhund mit abgerissener Leine und wachsamen Augen knurrt leise aus dem Schatten." },
-      { kind: "große Straßenkatze", desc: "Eine muskulöse, getigerte Katze mit geknicktem Ohr starrt dich misstrauisch von einer Kiste herab an." }
+      { kind: "große getigerte Straßenkatze", desc: "Eine muskulöse, getigerte Katze mit geknicktem Ohr starrt dich misstrauisch von einer umgestürzten Kiste herab an." },
+      { kind: "verängstigter Stadtfuchs", desc: "Ein schlanker Stadtfuchs mit buschigem Schwanz duckt sich zitternd zwischen zerbrochenen Brettern." },
+      { kind: "kräftige, zerzauste Krähe", desc: "Eine ungewöhnlich große Krähe mit schiefem Kopf hockt auf einem verbogenen Schild und mustert dich hellwach." },
+      { kind: "zerzauster Mischlingshund", desc: "Ein kräftiger Mischlingshund ohne Halsband oder Marke kauert wachsam zwischen den Trümmern." },
+      { kind: "schlanker Schäferhund", desc: "Ein verängstigter Schäferhund mit abgerissener Leine knurrt leise aus dem Schatten." }
     ];
     const ACTIVE_STRAY = STRAY_SPECIES[Math.floor(Math.random() * STRAY_SPECIES.length)];
 
@@ -290,7 +293,7 @@
       nodes: [
         { id:"S1", x:140, y:175, label:"Dein Startort", type:"clear", searched:false, desc:"Hier stehst du mitten im Kollaps." },
         { id:"S2", x:255, y:95,  label:"Verschlossener Kombi", type:"loot", searched:false, locked:true, desc:"Ein verbeulter Kombi mit klemmendem Kofferraum & einem abgeschlossenen Alukoffer daneben — Schlösser knacken oder aufbrechen!" },
-        { id:"S3", x:275, y:235, label:"Rufende Überlebende", type:"npc", resolved:false, desc:"Elena & Marko streiten panisch — Überreden (CHA), Wegschleichen, Flucht oder Kampf!" },
+        { id:"S3", x:275, y:235, label:"Streit um Rucksack", type:"npc", resolved:false, desc:"Zwischen den Trümmern liegt ein stabiler Feuerwehr-Rucksack (Brechstange & Stirnlampe) — doch zwei Überlebende (Elena & Marko) beanspruchen ihn! Überreden, Bedrohen oder Überwältigen?" },
         { id:"S4", x:155, y:70,  label:"Namenloses Tier", type:"pet", resolved:false, desc: ACTIVE_STRAY.desc },
         { id:"S5", x:425, y:165, label:"🪜 Dungeon-Treppe", type:"stairs", desc:"Bläulich leuchtende Treppe tief in den Boden — Abstieg zu Ebene 1!" }
       ],
@@ -361,38 +364,39 @@
       } catch { return []; }
     }
 
-    // === REAL AI COMIC PANEL GENERATION (USING USER PHOTO AS CHARACTER REFERENCE + REAL LOCATION!) ===
+    // === REAL AI COMIC PANEL GENERATION (GEMINI MIT FOTO-VORLAGE ODER KOSTENLOS POLLINATIONS TEXT->COMIC!) ===
     async function generateRealComicPanel(sceneDesc) {
-      if (!GEMINI_KEY) return null;
-      const stylePrompt = `Gritty modern Franco-Belgian / Indie dark sci-fi graphic novel comic panel illustration, crisp black ink outlines, cel-shaded moody dramatic lighting, slate-blue and warm amber accents. STRICTLY NO text, NO speech bubbles, NO letters. Scene: ${sceneDesc}. Character appearance: ${PLAYER.appearance || 'ordinary adult survivor in everyday clothes'}.`;
-      const parts = [{ text: stylePrompt }];
-      if (PLAYER.refPhotoDataUrl) {
-        const [meta, b64] = PLAYER.refPhotoDataUrl.split(",");
-        const mime = (meta.match(/data:([^;]+)/) || [])[1] || "image/jpeg";
-        parts.unshift({ inlineData: { mimeType: mime, data: b64 } });
-        parts[1].text = "Use the person in the attached reference photo as the exact visual likeness for the main character drawn in graphic novel comic style (do NOT paste the raw photo — fully redraw them in ink comic art inside the scene!). " + stylePrompt;
+      const stylePrompt = `Gritty modern Franco-Belgian dark sci-fi graphic novel comic panel illustration, bold black ink outlines, cel-shaded moody night lighting, slate-blue and warm amber accents, NO text, NO speech bubbles. Scene: ${sceneDesc}. Single main character appearance: ${PLAYER.appearance || 'ordinary adult European survivor in everyday jacket and jeans'}.`;
+      if (GEMINI_KEY) {
+        const parts = [{ text: stylePrompt }];
+        if (PLAYER.refPhotoDataUrl) {
+          const [meta, b64] = PLAYER.refPhotoDataUrl.split(",");
+          const mime = (meta.match(/data:([^;]+)/) || [])[1] || "image/jpeg";
+          parts.unshift({ inlineData: { mimeType: mime, data: b64 } });
+          parts[1].text = "Use the person in the attached reference photo as the exact visual likeness for the single main character drawn in ink graphic novel comic style inside the scene (NO group, NO raw photo paste!). " + stylePrompt;
+        }
+        for (const model of ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]) {
+          try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE", "TEXT"] } })
+            });
+            const imgPart = (await res.json())?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+            if (imgPart) return `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
+          } catch {}
+        }
       }
-      for (const model of ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]) {
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE", "TEXT"] } })
-          });
-          const data = await res.json();
-          const imgPart = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
-          if (imgPart) return `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
-        } catch (e) { console.warn("Comic gen fallback:", model, e); }
-      }
-      return null;
+      // Kostenloser Text-zu-Comic-Fallback ohne Key (Pollinations.ai) — zeichnet echte Umgebung (z. B. Hauptwache Frankfurt)!
+      return `https://image.pollinations.ai/prompt/${encodeURIComponent(stylePrompt)}?width=768&height=432&nologo=true&seed=${Math.floor(Math.random()*9999)}`;
     }
 
-    // === HYBRID AUDIO ENGINE (PRESET CLIPS + LOCAL PIPER NEURAL DE + OPTIONAL GEMINI) ===
+    // === HYBRID AUDIO ENGINE (EIGENE HÖRBUCH-CLIPS + LIVE GEMINI TTS BEI KEY; KEINE KAPUTTE ROBOTERSTIMME!) ===
     const CHAT_HISTORY = [];
-    let AUTO_TTS = false, GEMINI_KEY = localStorage.getItem("dcc_gemini_key") || "", activeAudio = null, piperMod = null;
+    let AUTO_TTS = false, GEMINI_KEY = localStorage.getItem("dcc_gemini_key") || "", activeAudio = null;
     function updateAiModeUI() {
       document.getElementById("ai-mode-badge").textContent = GEMINI_KEY
-        ? "Modus: 🤖 Gemini Live-SL + KI-Comic-Zeichner + TTS"
-        : "Audio: Hybrid (Hörbuch-Clips + Piper Neural DE)";
+        ? "Modus: 🤖 Gemini Live-SL + KI-Comic-Zeichner + Hörbuch-TTS"
+        : "Audio: Hörbuch-Clips aktiv (freie Texte: ⚙️ KI-Key)";
     }
     function pcmToWav(pcmBytes, sr, ch, bits) {
       const buf = new ArrayBuffer(44 + pcmBytes.length), v = new DataView(buf);
@@ -406,32 +410,27 @@
     async function speakText(text, btnEl, presetUrl = null) {
       if (activeAudio) { activeAudio.pause(); activeAudio = null; }
       if (presetUrl) { activeAudio = new Audio(presetUrl); activeAudio.play().catch(()=>{}); return; }
-      const clean = text.replace(/<[^>]+>/g, " ").replace(/[🔍⚔️🛡️🪜🎒🐕🗣️🗝️🏆🔥✨•🎲🔓💪👤🏃🐾]/g, "").replace(/\s+/g, " ").trim();
+      if (!GEMINI_KEY) {
+        if (btnEl) { btnEl.textContent = "⚙️ Key für Live-TTS"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2600); }
+        return;
+      }
+      const clean = text.replace(/<[^>]+>/g, " ").replace(/[🔍⚔️🛡️🪜🎒🐕🗣️🗝️🏆🔥✨•🎲🔓💪👤🏃🐾😠]/g, "").replace(/\s+/g, " ").trim();
       if (!clean) return;
       if (btnEl) btnEl.textContent = "⏳";
-      if (GEMINI_KEY) {
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 650)}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } } })
-          });
-          const b64 = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (b64) {
-            const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-            activeAudio = new Audio(URL.createObjectURL(new Blob([pcmToWav(pcm, 24000, 1, 16)], { type: "audio/wav" })));
-            activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
-            activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
-          }
-        } catch {}
-      }
       try {
-        if (btnEl) btnEl.textContent = "⏳ Lädt Stimme…";
-        if (!piperMod) piperMod = await import("https://esm.sh/@mintplex-labs/piper-tts-web@1.0.4");
-        const wavBlob = await piperMod.predict({ text: clean.slice(0, 550), voiceId: "de_DE-thorsten-high" });
-        activeAudio = new Audio(URL.createObjectURL(wavBlob));
-        activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
-        activeAudio.play(); if (btnEl) btnEl.textContent = "🔈";
-      } catch { if (btnEl) { btnEl.textContent = "⚠️ Audio"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2500); } }
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 650)}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } } })
+        });
+        const b64 = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+        if (b64) {
+          const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+          activeAudio = new Audio(URL.createObjectURL(new Blob([pcmToWav(pcm, 24000, 1, 16)], { type: "audio/wav" })));
+          activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
+          activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
+        }
+      } catch {}
+      if (btnEl) { btnEl.textContent = "⚠️ TTS"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2000); }
     }
 
     function addChatMessage(role, speaker, htmlText, autoSpeak = false, presetAudioUrl = null) {
@@ -473,7 +472,7 @@
       grid.innerHTML = `<div class="comic-page">` + COMIC_PANELS.map((p, idx) => {
         const shape = PANEL_SHAPES[idx % PANEL_SHAPES.length];
         return `<div class="comic-frame ${shape}">
-          <img src="${p.img}" alt="${p.cap}" class="w-full h-full object-cover object-top"/>
+          <img src="${p.img}" onerror="this.onerror=null;this.src='assets/hauptwache_prolog.jpg'" alt="${p.cap}" class="w-full h-full object-cover object-top"/>
           <span class="comic-caption px-1.5 py-0.5 rounded-sm absolute top-1.5 left-1.5">${p.cap}</span>
           ${p.left ? `<div class="comic-bubble absolute bottom-1.5 left-1.5">${p.left}</div>` : ""}
           ${p.right ? `<div class="${p.isAi ? 'comic-ai-box' : 'comic-bubble'} absolute bottom-1.5 right-1.5">${p.right}</div>` : ""}
@@ -527,18 +526,20 @@
       document.getElementById("hdr-name").innerHTML = `${PLAYER.name} <span class="text-xs font-normal text-slate-400">· ${PLAYER.role}${PLAYER.companion ? ' &amp; ' + PLAYER.companion : ''}</span>`;
       syncHeader(); fitAll(); renderMap("S1");
 
-      // Erstes Comic-Panel: Mit Gemini-Key ECHT gezeichnet (Person aus Foto an der echten Umgebung wie Frankfurter Hauptwache!)
-      const envStr = `${PLAYER.startPlace}${osmPlaces.length ? ' (surrounded by collapsing ruins of ' + osmPlaces.slice(0,3).map(x=>x.name).join(', ') + ')' : ''}`;
-      let drawnPanel = null;
+      // Erstes Comic-Panel: Einzelperson an echtem Standort (z. B. Frankfurter Hauptwache — KEINE falsche 8er-Gruppe!)
+      const envStr = `${PLAYER.startPlace}${osmPlaces.length ? ' near ' + osmPlaces.slice(0,2).map(x=>x.name).join(' and ') : ''}`;
+      let drawnPanel = "assets/hauptwache_prolog.jpg";
       if (GEMINI_KEY) {
-        addChatMessage("narrator", "🎨 Graphic Novel", `Zeichne dein erstes Comic-Panel an <strong>${PLAYER.startPlace}</strong> (mit deiner Vorlage im Graphic-Novel-Stil)…`);
-        drawnPanel = await generateRealComicPanel(`The main character standing in shock at ${envStr} at night while the ground shakes, surrounding buildings collapse in dust, and a glowing blue dungeon staircase opens in the pavement ahead`);
+        addChatMessage("narrator", "🎨 Graphic Novel", `Zeichne dein erstes Comic-Panel an <strong>${PLAYER.startPlace}</strong> (mit deinem Foto als Charakter-Vorlage)…`);
+        drawnPanel = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while the ground shakes, surrounding buildings crack and collapse into dust, and a glowing blue staircase opens in the pavement ahead`);
+      } else if (!/hauptwache/i.test(PLAYER.startPlace)) {
+        drawnPanel = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while the ground shakes and buildings collapse into dust`);
       }
       addComicPanel(
-        drawnPanel || "assets/e1_treppe.jpg",
+        drawnPanel,
         `PROLOG · ${PLAYER.startPlace.toUpperCase()}`,
         `${PLAYER.name}: „Die ganze Straße bebt…!“`,
-        drawnPanel ? "KI-Comic gezeichnet!" : (osmPlaces.length ? `Nahe ${osmPlaces[0].name}` : "Die Welt bricht ein")
+        osmPlaces.length ? `Nahe ${osmPlaces[0].name}` : "Die Welt bricht ein"
       );
 
       const realSnippet = osmPlaces.length
@@ -635,8 +636,20 @@
           if (onEndCallback) onEndCallback("won"); draw(); return;
         }
         const br = d(10)+d(10)+foe.atk, pv = PLAYER.vtd + (def?4:0) - (risky?2:0);
-        if (br >= pv) { const dl = Math.max(1, (def?2:4) - PLAYER.rw); PLAYER.hp = Math.max(2, PLAYER.hp-dl); line += ` · 💥 Gegenschlag: −${dl} HP`; }
-        else line += ` · 💨 Ausgewichen!`;
+        if (br >= pv) {
+          const dl = Math.max(1, (def?2:5) - PLAYER.rw);
+          PLAYER.hp = Math.max(0, PLAYER.hp - dl);
+          line += ` · 💥 Gegenschlag: −${dl} HP`;
+        } else line += ` · 💨 Ausgewichen!`;
+        if (PLAYER.hp <= 0) {
+          st.over = true;
+          PLAYER.hp = Math.ceil(PLAYER.maxHp / 2);
+          activeMap().remainingSec -= 10 * 60;
+          st.logs.push(`<strong>R${st.rd++}:</strong> ${line}<br/>💫 <strong>AUSGEKNOCKT (K.O.)!</strong> Du gehst benommen zu Boden — an der Oberfläche stirbst du nicht, sondern wachst 10 Min. später mit ${PLAYER.hp} HP wieder auf!`);
+          addChatMessage("narrator", "💫 Ausgeknockt (K.O. — kein Tod an der Oberfläche!)", `Ein harter Treffer schickt dich zu Boden. Zehn Minuten später kommst du benommen wieder zu dir (${PLAYER.hp}/${PLAYER.maxHp} HP) — dein Gegner und der begehrte Rucksack sind weg, aber du hast das Kampfsystem überlebt!`);
+          box.querySelector("#tf-btns").innerHTML = `<span class="text-amber-400 font-bold">💫 Ausgeknockt (K.O.) — Tutorial überlebt!</span>`;
+          syncHeader(); if (onEndCallback) onEndCallback("ko"); draw(); return;
+        }
         st.logs.push(`<strong>R${st.rd++}:</strong> ${line}`); syncHeader(); draw();
       }));
       draw();
@@ -869,12 +882,12 @@
               </div></div>`;
           } else if (sel.id === "S3" && !sel.resolved) {
             actHtml = `<div class="p-2 rounded bg-[#121a28] border border-violet-400/50 space-y-1.5">
-              <div class="text-[10px] font-bold text-violet-300 uppercase">🗣️ Begegnung: Elena &amp; Marko</div>
+              <div class="text-[10px] font-bold text-violet-300 uppercase">🎒 Konflikt um Feuerwehr-Rucksack (Elena &amp; Marko)</div>
               <div class="flex flex-wrap gap-1.5">
-                <button id="dlg-persuade" class="game-btn px-2 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">🗣️ Beruhigen (CHA · MW 14)</button>
-                <button id="dlg-sneak" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">👤 Vorbeischleichen (GES)</button>
-                <button id="dlg-flee" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">🏃 Zurückziehen</button>
-                <button id="dlg-fight" class="game-btn px-2 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Konflikt / Kampf</button>
+                <button id="dlg-persuade" class="game-btn px-2 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">🗣️ Überreden (CHA · MW 14)</button>
+                <button id="dlg-threat" class="game-btn px-2 py-1 rounded bg-amber-400 text-[#071320] font-bold text-[10px] cursor-pointer">😠 Bedrohen (STR · MW 14)</button>
+                <button id="dlg-fight" class="game-btn px-2 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Überwältigen (Kampf · K.O. statt Tod)</button>
+                <button id="dlg-sneak" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">👤 Wegschleichen (GES)</button>
               </div></div>`;
           }
         } else {
@@ -961,36 +974,45 @@
         startEncounterFight(info, { name: `Aufgeschreckter ${ACTIVE_STRAY.kind}`, hp: 14, maxHp: 14, vtd: 12, atk: 4 }, () => renderMap(sel.id));
       });
 
-      // Überlebende (Elena & Marko: Überreden CHA / Schleichen / Flucht / Kampf)
+      // Überlebende (Elena & Marko: Streit um Feuerwehr-Rucksack — Überreden / Bedrohen / Überwältigen / Schleichen)
       document.getElementById("dlg-persuade")?.addEventListener("click", () => {
         const chk = rollSkillCheck("reden", 14); sel.resolved = true;
         if (chk.ok) {
-          PLAYER.potions++; PLAYER.bag.push("🧪 1× Verband von Elena");
-          setRelation("Elena & Marko", "😊 Freundlich", "text-emerald-400", "Vertrauen dir!");
+          PLAYER.potions++; PLAYER.atk++; PLAYER.bag.push("🎒 Feuerwehr-Rucksack (geteilt: +1 ATK & Verband)");
+          setRelation("Elena & Marko", "😊 Freundlich", "text-emerald-400", "Fair geteilt!");
           syncHeader(); renderMap(sel.id);
-          addChatMessage("narrator", "🗣️ Überreden geglückt!", `${chk.badge}<br/>Elena atmet auf und senkt Markos Arm: <em>„Danke… nimm diesen Verband — wir sehen uns unten!“</em>`, true);
-        } else if (chk.total >= 11) {
-          setRelation("Elena & Marko", "😐 Misstrauisch", "text-amber-400", "Gehen auf Abstand.");
-          renderMap(sel.id);
-          addChatMessage("narrator", "🗣️ Misstrauen", `${chk.badge}<br/>Marko schüttelt den Kopf: <em>„Bleib auf deiner Seite, Fremder.“</em> Beide weichen in die Dunkelheit zurück.`, true);
+          addChatMessage("narrator", "🗣️ Überreden geglückt!", `${chk.badge}<br/>Elena nickt erleichtert: <em>„Du hast recht — allein schaffen wir es nicht. Nimm du die Brechstange und einen Verband, wir teilen den Rest!“</em>`, true);
         } else {
-          setRelation("Elena & Marko", "😠 Feindselig", "text-rose-400", "Eskaliert!");
-          addChatMessage("narrator", "⚔️ Gespräch eskaliert!", `${chk.badge}<br/>Deine Worte machen Marko nur noch panischer — er reißt die Eisenstange hoch!`, true);
-          startEncounterFight(info, { name: "Panischer Marko", hp: 18, maxHp: 18, vtd: 12, atk: 4 }, () => renderMap(sel.id));
+          setRelation("Elena & Marko", "😐 Misstrauisch", "text-amber-400", "Haben den Rucksack behalten.");
+          renderMap(sel.id);
+          addChatMessage("narrator", "🗣️ Überreden misslungen", `${chk.badge}<br/>Marko schnappt den Rucksack fest an sich: <em>„Vergiss es, Fremder — wir brauchen das selbst!“</em> Beide weichen zurück.`, true);
+        }
+      });
+      document.getElementById("dlg-threat")?.addEventListener("click", () => {
+        const chk = rollSkillCheck("drohen", 14); sel.resolved = true;
+        if (chk.ok) {
+          PLAYER.atk += 2; PLAYER.potions++; PLAYER.bag.push("🎒 Voller Feuerwehr-Rucksack (+2 ATK & Verband)");
+          setRelation("Elena & Marko", "😨 Eingeschüchtert", "text-rose-400", "Haben dir den Rucksack aus Angst überlassen.");
+          syncHeader(); renderMap(sel.id);
+          addChatMessage("narrator", "😠 Bedrohen geglückt!", `${chk.badge}<br/>Marko schluckt, lässt den Rucksack fallen und zieht Elena rückwärts in den Staub. Du sicherst dir die komplette Beute (+2 ATK &amp; Verband)!`, true);
+        } else {
+          setRelation("Elena & Marko", "😠 Feindselig", "text-rose-400", "Drohung nach hinten losgegangen!");
+          addChatMessage("narrator", "⚔️ Drohung eskaliert!", `${chk.badge}<br/>Marko lässt sich nicht einschüchtern und schwingt die Eisenstange gegen dich!`, true);
+          startEncounterFight(info, { name: "Panischer Marko", hp: 18, maxHp: 18, vtd: 12, atk: 4 }, (res) => {
+            if (res === "won") { PLAYER.atk += 2; PLAYER.bag.push("🎒 Feuerwehr-Rucksack (erkämpft: +2 ATK)"); syncHeader(); }
+            renderMap(sel.id);
+          });
         }
       });
       document.getElementById("dlg-sneak")?.addEventListener("click", () => {
         const chk = rollSkillCheck("schleich", 13); sel.resolved = true; renderMap(sel.id);
-        addChatMessage("narrator", "👤 Vorbeischleichen", `${chk.badge}<br/>${chk.ok ? 'Unbemerkt schleichst du im Schatten an Elena &amp; Marko vorbei.' : 'Sie bemerken dich, rufen dir misstrauisch hinterher, bleiben aber zurück.'}`, true);
-      });
-      document.getElementById("dlg-flee")?.addEventListener("click", () => {
-        const chk = rollSkillCheck("flucht", 12); sel.resolved = true; renderMap(sel.id);
-        addChatMessage("narrator", "🏃 Zurückziehen", `${chk.badge}<br/>Du hältst sicher Abstand und lässt sie hinter dir.`, true);
+        addChatMessage("narrator", "👤 Wegschleichen", `${chk.badge}<br/>${chk.ok ? 'Unbemerkt ziehst du dich an Elena &amp; Marko vorbei zurück.' : 'Sie bemerken dich, halten aber misstrauisch Abstand.'}`, true);
       });
       document.getElementById("dlg-fight")?.addEventListener("click", () => {
         sel.resolved = true;
         startEncounterFight(info, { name: "Panischer Marko", hp: 18, maxHp: 18, vtd: 12, atk: 4 }, (res) => {
-          setRelation("Elena & Marko", res==="won"?"😠 Besiegt / Feindselig":"😐 Geflohen", "text-rose-400", "Konflikt an der Oberfläche.");
+          if (res === "won") { PLAYER.atk += 2; PLAYER.bag.push("🎒 Feuerwehr-Rucksack (erkämpft: +2 ATK)"); syncHeader(); }
+          setRelation("Elena & Marko", res==="won"?"😠 Überwältigt":(res==="ko"?"😈 Haben dich ausgeknockt":"😐 Geflohen"), "text-rose-400", "Konflikt um den Rucksack.");
           renderMap(sel.id);
         });
       });
