@@ -118,12 +118,22 @@
         </div>
 
         <div id="ai-settings-box" class="hidden p-2.5 rounded-lg bg-[#090d14] border border-sky-400/50 space-y-2 text-[11px]">
-          <div class="font-bold text-sky-300">🤖 Optionaler Gemini-Key (Echte KI-Comic-Panels + Live-SL)</div>
+          <div class="font-bold text-sky-300">🤖 Freie KI-Wahl (BYOK — bleibt 100 % privat in deinem Browser)</div>
           <div class="text-slate-400 text-[10px] leading-snug">
-            Mit deinem lokalen Gemini-API-Key (bleibt nur in <code>localStorage</code>) zeichnet <strong>Gemini Image</strong> echte Comic-Panels mit deinem Foto als Charakter-Vorlage mitten an deinem echten Standort (z. B. Frankfurter Hauptwache) + freier Live-Spielleiter! Ohne Key laufen Hybrid-Audio (Piper DE) &amp; Spielregeln trotzdem komplett.
+            Dein Key wird <strong>nur lokal in deinem Browser</strong> (<code>localStorage</code>) gespeichert und direkt an deinen gewählten Anbieter geschickt — niemals an GitHub oder Dritte.
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            <select id="ai-provider" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]">
+              <option value="gemini">Google Gemini (Chat + Foto-Comic + TTS)</option>
+              <option value="openai">OpenAI / ChatGPT (Chat + Comic + TTS)</option>
+              <option value="openrouter">OpenRouter (Claude, Llama, GPT, Mistral…)</option>
+              <option value="custom">Eigene URL (Groq, Mistral, Ollama lokal)</option>
+            </select>
+            <input id="ai-model" type="text" placeholder="Modell (leer = Standard)" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
+          </div>
+          <input id="ai-custom-url" type="text" placeholder="Base-URL (nur für Eigene URL, z. B. http://localhost:11434/v1)" class="hidden w-full px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
           <div class="flex gap-1.5">
-            <input id="gemini-key-inp" type="password" placeholder="AIza... (optional)" class="flex-1 px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
+            <input id="gemini-key-inp" type="password" placeholder="API-Key deines gewählten Anbieters..." class="flex-1 px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
             <button id="btn-save-key" class="game-btn px-2.5 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">Speichern</button>
             <button id="btn-clear-key" class="px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] cursor-pointer">Löschen</button>
           </div>
@@ -364,10 +374,45 @@
       } catch { return []; }
     }
 
-    // === REAL AI COMIC PANEL GENERATION (GEMINI MIT FOTO-VORLAGE ODER KOSTENLOS POLLINATIONS TEXT->COMIC!) ===
+    // === MULTI-AI BYOK CONFIG (GEMINI, OPENAI, OPENROUTER, CUSTOM/OLLAMA) ===
+    const CHAT_HISTORY = [];
+    let AUTO_TTS = false, activeAudio = null;
+    const AI_CFG = {
+      provider: localStorage.getItem("dcc_ai_provider") || "gemini",
+      key: localStorage.getItem("dcc_ai_key") || localStorage.getItem("dcc_gemini_key") || "",
+      model: localStorage.getItem("dcc_ai_model") || "",
+      customUrl: localStorage.getItem("dcc_ai_url") || ""
+    };
+    const DEFAULT_MODELS = { gemini: "gemini-2.5-flash", openai: "gpt-4o-mini", openrouter: "anthropic/claude-3.5-sonnet", custom: "llama3.1" };
+    function hasActiveAI() { return AI_CFG.provider === "custom" ? Boolean(AI_CFG.customUrl) : Boolean(AI_CFG.key); }
+
+    async function callSelectedChatAI(sysPrompt, history) {
+      if (!hasActiveAI()) return null;
+      const model = AI_CFG.model || DEFAULT_MODELS[AI_CFG.provider];
+      if (AI_CFG.provider === "gemini") {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(AI_CFG.key)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents: history.map(m => ({ role: m.role, parts: [{ text: m.text }] })) })
+        });
+        return (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+      }
+      const baseUrl = AI_CFG.provider === "openai" ? "https://api.openai.com/v1"
+        : (AI_CFG.provider === "openrouter" ? "https://openrouter.ai/api/v1" : AI_CFG.customUrl.replace(/\/$/, ""));
+      const headers = { "Content-Type": "application/json" };
+      if (AI_CFG.key) headers["Authorization"] = `Bearer ${AI_CFG.key}`;
+      if (AI_CFG.provider === "openrouter") { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Dungeon Crawler Demo"; }
+      const msgs = [{ role: "system", content: sysPrompt }].concat(history.map(m => ({ role: m.role === "model" ? "assistant" : "user", content: m.text })));
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST", headers,
+        body: JSON.stringify({ model, messages: msgs, temperature: 0.8 })
+      });
+      return (await res.json())?.choices?.[0]?.message?.content || null;
+    }
+
+    // === REAL AI COMIC PANEL GENERATION (GEMINI MIT FOTO-VORLAGE / OPENAI IMAGE / POLLINATIONS FALLBACK) ===
     async function generateRealComicPanel(sceneDesc) {
       const stylePrompt = `Gritty modern Franco-Belgian dark sci-fi graphic novel comic panel illustration, bold black ink outlines, cel-shaded moody night lighting, slate-blue and warm amber accents, NO text, NO speech bubbles. Scene: ${sceneDesc}. Single main character appearance: ${PLAYER.appearance || 'ordinary adult European survivor in everyday jacket and jeans'}.`;
-      if (GEMINI_KEY) {
+      if (AI_CFG.provider === "gemini" && AI_CFG.key) {
         const parts = [{ text: stylePrompt }];
         if (PLAYER.refPhotoDataUrl) {
           const [meta, b64] = PLAYER.refPhotoDataUrl.split(",");
@@ -377,7 +422,7 @@
         }
         for (const model of ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]) {
           try {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(AI_CFG.key)}`, {
               method: "POST", headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE", "TEXT"] } })
             });
@@ -385,18 +430,24 @@
             if (imgPart) return `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
           } catch {}
         }
+      } else if (AI_CFG.provider === "openai" && AI_CFG.key) {
+        try {
+          const res = await fetch("https://api.openai.com/v1/images/generations", {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${AI_CFG.key}` },
+            body: JSON.stringify({ model: "dall-e-3", prompt: stylePrompt, size: "1792x1024", response_format: "b64_json" })
+          });
+          const b64 = (await res.json())?.data?.[0]?.b64_json;
+          if (b64) return `data:image/png;base64,${b64}`;
+        } catch {}
       }
-      // Kostenloser Text-zu-Comic-Fallback ohne Key (Pollinations.ai) — zeichnet echte Umgebung (z. B. Hauptwache Frankfurt)!
       return `https://image.pollinations.ai/prompt/${encodeURIComponent(stylePrompt)}?width=768&height=432&nologo=true&seed=${Math.floor(Math.random()*9999)}`;
     }
 
-    // === HYBRID AUDIO ENGINE (EIGENE HÖRBUCH-CLIPS + LIVE GEMINI TTS BEI KEY; KEINE KAPUTTE ROBOTERSTIMME!) ===
-    const CHAT_HISTORY = [];
-    let AUTO_TTS = false, GEMINI_KEY = localStorage.getItem("dcc_gemini_key") || "", activeAudio = null;
     function updateAiModeUI() {
-      document.getElementById("ai-mode-badge").textContent = GEMINI_KEY
-        ? "Modus: 🤖 Gemini Live-SL + KI-Comic-Zeichner + Hörbuch-TTS"
-        : "Audio: Hörbuch-Clips aktiv (freie Texte: ⚙️ KI-Key)";
+      const names = { gemini: "Gemini", openai: "OpenAI", openrouter: "OpenRouter", custom: "Eigene KI" };
+      document.getElementById("ai-mode-badge").textContent = hasActiveAI()
+        ? `Modus: 🤖 ${names[AI_CFG.provider]} (${AI_CFG.model || DEFAULT_MODELS[AI_CFG.provider]})`
+        : "Audio: Hörbuch-Clips aktiv (freie KI: ⚙️ KI wählen)";
     }
     function pcmToWav(pcmBytes, sr, ch, bits) {
       const buf = new ArrayBuffer(44 + pcmBytes.length), v = new DataView(buf);
@@ -410,24 +461,37 @@
     async function speakText(text, btnEl, presetUrl = null) {
       if (activeAudio) { activeAudio.pause(); activeAudio = null; }
       if (presetUrl) { activeAudio = new Audio(presetUrl); activeAudio.play().catch(()=>{}); return; }
-      if (!GEMINI_KEY) {
-        if (btnEl) { btnEl.textContent = "⚙️ Key für Live-TTS"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2600); }
+      if (!AI_CFG.key || (AI_CFG.provider !== "gemini" && AI_CFG.provider !== "openai")) {
+        if (btnEl) { btnEl.textContent = "⚙️ Gemini/OpenAI Key"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2600); }
         return;
       }
       const clean = text.replace(/<[^>]+>/g, " ").replace(/[🔍⚔️🛡️🪜🎒🐕🗣️🗝️🏆🔥✨•🎲🔓💪👤🏃🐾😠]/g, "").replace(/\s+/g, " ").trim();
       if (!clean) return;
       if (btnEl) btnEl.textContent = "⏳";
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 650)}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } } })
-        });
-        const b64 = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-        if (b64) {
-          const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-          activeAudio = new Audio(URL.createObjectURL(new Blob([pcmToWav(pcm, 24000, 1, 16)], { type: "audio/wav" })));
-          activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
-          activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
+        if (AI_CFG.provider === "gemini") {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(AI_CFG.key)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 650)}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } } })
+          });
+          const b64 = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+          if (b64) {
+            const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+            activeAudio = new Audio(URL.createObjectURL(new Blob([pcmToWav(pcm, 24000, 1, 16)], { type: "audio/wav" })));
+            activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
+            activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
+          }
+        } else if (AI_CFG.provider === "openai") {
+          const res = await fetch("https://api.openai.com/v1/audio/speech", {
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${AI_CFG.key}` },
+            body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: "onyx", input: clean.slice(0, 650) })
+          });
+          if (res.ok) {
+            const blob = await res.blob();
+            activeAudio = new Audio(URL.createObjectURL(blob));
+            activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
+            activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
+          }
         }
       } catch {}
       if (btnEl) { btnEl.textContent = "⚠️ TTS"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2000); }
@@ -529,8 +593,8 @@
       // Erstes Comic-Panel: Einzelperson an echtem Standort (z. B. Frankfurter Hauptwache — KEINE falsche 8er-Gruppe!)
       const envStr = `${PLAYER.startPlace}${osmPlaces.length ? ' near ' + osmPlaces.slice(0,2).map(x=>x.name).join(' and ') : ''}`;
       let drawnPanel = "assets/hauptwache_prolog.jpg";
-      if (GEMINI_KEY) {
-        addChatMessage("narrator", "🎨 Graphic Novel", `Zeichne dein erstes Comic-Panel an <strong>${PLAYER.startPlace}</strong> (mit deinem Foto als Charakter-Vorlage)…`);
+      if ((AI_CFG.provider === "gemini" || AI_CFG.provider === "openai") && AI_CFG.key) {
+        addChatMessage("narrator", "🎨 Graphic Novel", `Zeichne dein erstes Comic-Panel an <strong>${PLAYER.startPlace}</strong>…`);
         drawnPanel = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while the ground shakes, surrounding buildings crack and collapse into dust, and a glowing blue staircase opens in the pavement ahead`);
       } else if (!/hauptwache/i.test(PLAYER.startPlace)) {
         drawnPanel = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while the ground shakes and buildings collapse into dust`);
@@ -676,18 +740,14 @@
       const map = activeMap(), curNode = map.nodes.find(n => n.id === map.current);
       if (GAME_PHASE === "surface_explore" && /treppe|runter|hinab|abstieg/i.test(txt)) { descendToFloor1(); return; }
 
-      if (GEMINI_KEY) {
+      if (hasActiveAI()) {
         const th = document.createElement("div"); th.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2"; th.textContent = "🎲 Spielleiter denkt nach…";
         document.getElementById("chat-feed").appendChild(th);
         try {
           const osmList = PLAYER.realPlaces.map(x=>x.name).join(", ");
           const sys = `Du bist der deutsche Spielleiter + zynische System-KI für ein Dungeon-Crawler-Carl-RPG mit Splittermond-Proben (knapp 3-5 Sätze, konkret beschreiben was man sieht, NIEMALS für den Spieler handeln, Ende "Was tust du?"). Spieler: ${PLAYER.name} (${PLAYER.role}, Begleiter: ${PLAYER.companion||'keiner'}). Phase: ${GAME_PHASE}. Aktueller Ort: "${curNode.label}" (${curNode.desc}). Echte Orte nahebei: ${osmList || 'unbekannt'}.`;
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: CHAT_HISTORY.slice(-8).map(m=>({role:m.role,parts:[{text:m.text}]})) })
-          });
+          const rep = await callSelectedChatAI(sys, CHAT_HISTORY.slice(-8));
           th.remove();
-          const rep = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (rep) { addChatMessage("narrator", "🎙️ Erzähler & System-KI", rep.replace(/\n/g,"<br/>"), true); return; }
         } catch { th.remove(); }
       }
@@ -711,7 +771,7 @@
           rep = `Du kämpfst dich in die eingestürzten Überreste von <strong>${placeName}</strong> vor. Die Decke liegt wie eine schwere Platte auf den Regalen, aber am Rand kannst du <strong>brauchbare Vorräte und Werkzeug</strong> herausziehen, bevor Staub von oben nachrieselt.<br/><span class="text-slate-400">Was tust du?</span>`;
         }
       } else {
-        rep = `Du setzt deine Aktion bei <strong>${curNode.label}</strong> um (<em>„${txt}“</em>). ${!GEMINI_KEY ? '<br/><span class="text-[10px] text-sky-300">💡 Tipp: Für völlig freie KI-Story-Reaktionen auf jede Idee &amp; echte Comic-Zeichnung deines Fotos trag oben unter <strong>⚙️ KI</strong> deinen Gemini-Key ein!</span>' : ''}<br/><span class="text-slate-400">Was tust du?</span>`;
+        rep = `Du setzt deine Aktion bei <strong>${curNode.label}</strong> um (<em>„${txt}“</em>). ${!hasActiveAI() ? '<br/><span class="text-[10px] text-sky-300">💡 Tipp: Für völlig freie KI-Story-Reaktionen wähle oben unter <strong>⚙️ KI</strong> deinen Anbieter (Gemini, OpenAI, OpenRouter oder eigene URL)!</span>' : ''}<br/><span class="text-slate-400">Was tust du?</span>`;
       }
       addChatMessage("narrator", `🎙️ Erzähler · ${curNode.label}`, rep, true);
     }
@@ -1159,9 +1219,29 @@
       }
     });
     document.getElementById("btn-tts-toggle").addEventListener("click", () => { AUTO_TTS = !AUTO_TTS; document.getElementById("btn-tts-toggle").textContent = AUTO_TTS ? "🔊 Auto AN" : "🔇 Auto AUS"; });
-    document.getElementById("btn-ai-settings").addEventListener("click", () => { document.getElementById("ai-settings-box").classList.toggle("hidden"); document.getElementById("gemini-key-inp").value = GEMINI_KEY; });
-    document.getElementById("btn-save-key").addEventListener("click", () => { GEMINI_KEY = document.getElementById("gemini-key-inp").value.trim(); localStorage.setItem("dcc_gemini_key", GEMINI_KEY); updateAiModeUI(); document.getElementById("ai-settings-box").classList.add("hidden"); });
-    document.getElementById("btn-clear-key").addEventListener("click", () => { GEMINI_KEY=""; localStorage.removeItem("dcc_gemini_key"); document.getElementById("gemini-key-inp").value=""; updateAiModeUI(); });
+    const provSel = document.getElementById("ai-provider"), modInp = document.getElementById("ai-model"), urlInp = document.getElementById("ai-custom-url"), keyInp = document.getElementById("gemini-key-inp");
+    provSel.addEventListener("change", () => {
+      urlInp.classList.toggle("hidden", provSel.value !== "custom");
+      modInp.placeholder = `Modell (Standard: ${DEFAULT_MODELS[provSel.value]})`;
+    });
+    document.getElementById("btn-ai-settings").addEventListener("click", () => {
+      document.getElementById("ai-settings-box").classList.toggle("hidden");
+      provSel.value = AI_CFG.provider; modInp.value = AI_CFG.model; urlInp.value = AI_CFG.customUrl; keyInp.value = AI_CFG.key;
+      urlInp.classList.toggle("hidden", AI_CFG.provider !== "custom");
+      modInp.placeholder = `Modell (Standard: ${DEFAULT_MODELS[AI_CFG.provider]})`;
+    });
+    document.getElementById("btn-save-key").addEventListener("click", () => {
+      AI_CFG.provider = provSel.value; AI_CFG.model = modInp.value.trim(); AI_CFG.customUrl = urlInp.value.trim(); AI_CFG.key = keyInp.value.trim();
+      localStorage.setItem("dcc_ai_provider", AI_CFG.provider); localStorage.setItem("dcc_ai_model", AI_CFG.model);
+      localStorage.setItem("dcc_ai_url", AI_CFG.customUrl); localStorage.setItem("dcc_ai_key", AI_CFG.key);
+      updateAiModeUI(); document.getElementById("ai-settings-box").classList.add("hidden");
+      addChatMessage("narrator", "⚙️ KI-Anbieter aktiv", `Verbunden mit <strong>${AI_CFG.provider.toUpperCase()}</strong> (${AI_CFG.model || DEFAULT_MODELS[AI_CFG.provider]}). Dein Key bleibt ausschließlich lokal in deinem Browser!`);
+    });
+    document.getElementById("btn-clear-key").addEventListener("click", () => {
+      AI_CFG.key = ""; AI_CFG.model = ""; AI_CFG.customUrl = "";
+      ["dcc_ai_key","dcc_gemini_key","dcc_ai_model","dcc_ai_url"].forEach(k => localStorage.removeItem(k));
+      keyInp.value = ""; modInp.value = ""; urlInp.value = ""; updateAiModeUI();
+    });
 
     const mobStory=document.getElementById("mob-story"), mobHud=document.getElementById("mob-hud"), storyPane=document.getElementById("story-pane"), hudPane=document.getElementById("hud-pane");
     mobStory.addEventListener("click", () => { storyPane.classList.remove("hidden"); hudPane.classList.add("hidden"); mobStory.className="flex-1 game-btn py-2 rounded-lg font-bold bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] border border-amber-300 cursor-pointer"; mobHud.className="flex-1 game-btn py-2 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer"; });
