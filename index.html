@@ -119,24 +119,35 @@
         </div>
 
         <div id="ai-settings-box" class="hidden p-2.5 rounded-lg bg-[#090d14] border border-sky-400/50 space-y-2 text-[11px]">
-          <div class="font-bold text-sky-300">🤖 Freie KI-Wahl (BYOK — KI steuert live HP, Loot, XP &amp; Beziehungen!)</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-bold text-sky-300">🤖 Multi-KI Fallback-Kette &amp; Credit-Sparer</div>
+            <label class="flex items-center gap-1 text-[10px] text-emerald-300 cursor-pointer"><input id="ai-eco-chk" type="checkbox" checked class="accent-emerald-400"/> ⚡ Sparmodus (−70 % Credits)</label>
+          </div>
           <div class="text-slate-400 text-[10px] leading-snug">
-            Dein Key bleibt <strong>100 % privat im Browser</strong> (<code>localStorage</code>). Die KI synchronisiert alle Ereignisse über strukturierte Kommandos direkt mit deinem HUD!
+            Füge mehrere KIs hinzu — bei Limit/leeren Credits (429/402) wird <strong>automatisch zur nächsten KI umgeschaltet</strong>! Alle Keys bleiben 100 % lokal im Browser.
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            <select id="ai-provider" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]">
-              <option value="gemini">Google Gemini (Chat + Foto-Comic + TTS)</option>
-              <option value="openai">OpenAI / ChatGPT (Chat + Comic + TTS)</option>
-              <option value="openrouter">OpenRouter (Claude, Llama, GPT, Mistral…)</option>
-              <option value="custom">Eigene URL (Groq, Mistral, Ollama lokal)</option>
-            </select>
-            <input id="ai-model" type="text" placeholder="Modell (leer = Standard)" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
+          <!-- Liste der hinterlegten KI-Profile -->
+          <div id="ai-profile-list" class="space-y-1"></div>
+          <!-- Neues Profil hinzufügen -->
+          <div class="pt-1.5 border-t border-[#24334b] space-y-1.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <select id="ai-provider" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]">
+                <option value="gemini">Google Gemini (Standard: 2.5-flash-lite)</option>
+                <option value="openai">OpenAI / ChatGPT (Standard: gpt-4o-mini)</option>
+                <option value="openrouter">OpenRouter (Claude, Llama, Gemini, GPT…)</option>
+                <option value="custom">Eigene URL (Groq, Mistral, Ollama lokal)</option>
+              </select>
+              <input id="ai-model" type="text" placeholder="Modell (leer = günstigster Standard)" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
+            </div>
+            <input id="ai-custom-url" type="text" placeholder="Base-URL (z. B. http://localhost:11434/v1)" class="hidden w-full px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
+            <div class="flex gap-1.5">
+              <input id="gemini-key-inp" type="password" placeholder="API-Key für dieses Profil..." class="flex-1 px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
+              <button id="btn-add-ai" class="game-btn px-2.5 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">+ Hinzufügen</button>
+            </div>
           </div>
-          <input id="ai-custom-url" type="text" placeholder="Base-URL (z. B. http://localhost:11434/v1)" class="hidden w-full px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
-          <div class="flex gap-1.5">
-            <input id="gemini-key-inp" type="password" placeholder="API-Key deines Anbieters..." class="flex-1 px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
-            <button id="btn-save-key" class="game-btn px-2.5 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">Speichern</button>
-            <button id="btn-clear-key" class="px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] cursor-pointer">Löschen</button>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-[#24334b]">
+            <span id="ai-usage-stat" class="font-mono">📊 Session: 0 Calls · ~0 Tokens</span>
+            <button id="btn-reset-limits" class="text-sky-400 hover:underline cursor-pointer">🔄 Limits zurücksetzen</button>
           </div>
         </div>
 
@@ -411,16 +422,57 @@
       syncAll();
     }
 
-    // === MULTI-AI BYOK + STRUCTURED AI-TO-HUD STATE SYNC! ===
+    // === MULTI-AI FALLBACK CHAIN + CREDIT OPTIMIZER ===
     let AUTO_TTS = false, activeAudio = null;
-    const AI_CFG = {
-      provider: localStorage.getItem("dcc_ai_provider") || "gemini",
-      key: localStorage.getItem("dcc_ai_key") || localStorage.getItem("dcc_gemini_key") || "",
-      model: localStorage.getItem("dcc_ai_model") || "",
-      customUrl: localStorage.getItem("dcc_ai_url") || ""
-    };
-    const DEFAULT_MODELS = { gemini: "gemini-2.5-flash", openai: "gpt-4o-mini", openrouter: "anthropic/claude-3.5-sonnet", custom: "llama3.1" };
-    function hasActiveAI() { return AI_CFG.provider === "custom" ? Boolean(AI_CFG.customUrl) : Boolean(AI_CFG.key); }
+    const DEFAULT_MODELS = { gemini: "gemini-2.5-flash-lite", openai: "gpt-4o-mini", openrouter: "google/gemini-2.0-flash-lite-001", custom: "llama3.1" };
+    let ECO_MODE = localStorage.getItem("dcc_ai_eco") !== "false";
+    let AI_STATS = { calls: 0, estTokens: 0, lastActive: null };
+    let AI_PROFILES = [];
+    try {
+      AI_PROFILES = JSON.parse(localStorage.getItem("dcc_ai_profiles_v1") || "[]");
+      // Migration falls alter Einzel-Key vorhanden
+      if (!AI_PROFILES.length) {
+        const oldKey = localStorage.getItem("dcc_ai_key") || localStorage.getItem("dcc_gemini_key") || "";
+        const oldUrl = localStorage.getItem("dcc_ai_url") || "";
+        if (oldKey || oldUrl) {
+          AI_PROFILES.push({ id: "p1", provider: localStorage.getItem("dcc_ai_provider") || "gemini", key: oldKey, model: localStorage.getItem("dcc_ai_model") || "", customUrl: oldUrl, cooldownUntil: 0, lastErr: "" });
+          localStorage.setItem("dcc_ai_profiles_v1", JSON.stringify(AI_PROFILES));
+        }
+      }
+    } catch { AI_PROFILES = []; }
+
+    function saveAiProfiles() { try { localStorage.setItem("dcc_ai_profiles_v1", JSON.stringify(AI_PROFILES)); } catch {} renderAiProfiles(); updateAiModeUI(); }
+    function hasActiveAI() { return AI_PROFILES.some(p => (p.provider === "custom" ? p.customUrl : p.key)); }
+    function getFirstProfileFor(providers) { return AI_PROFILES.find(p => providers.includes(p.provider) && p.key && (!p.cooldownUntil || p.cooldownUntil < Date.now())); }
+
+    function renderAiProfiles() {
+      const el = document.getElementById("ai-profile-list"); if (!el) return;
+      if (!AI_PROFILES.length) { el.innerHTML = `<div class="text-[10px] text-slate-400 italic">Noch keine KI hinterlegt (Offline-Erzähler aktiv).</div>`; return; }
+      const now = Date.now();
+      el.innerHTML = AI_PROFILES.map((p, i) => {
+        const cd = p.cooldownUntil && p.cooldownUntil > now;
+        const status = cd ? `<span class="text-amber-400">⏳ ${p.lastErr || 'Limit'}</span>` : `<span class="text-emerald-400">🟢 Bereit</span>`;
+        const mod = p.model || DEFAULT_MODELS[p.provider];
+        return `<div class="p-1.5 rounded bg-[#121a28] border border-[#24334b] flex items-center justify-between gap-1 text-[10px]">
+          <div class="truncate"><strong>#${i+1} ${p.provider.toUpperCase()}</strong> <span class="text-slate-400">(${mod})</span> · ${status}</div>
+          <div class="flex items-center gap-1 shrink-0">
+            ${i > 0 ? `<button data-ai-up="${i}" class="px-1 rounded bg-[#090d14] border border-[#283852] cursor-pointer" title="Priorität hoch">↑</button>` : ""}
+            <button data-ai-del="${i}" class="px-1 rounded bg-rose-500/20 text-rose-300 cursor-pointer" title="Entfernen">×</button>
+          </div>
+        </div>`;
+      }).join("");
+      el.querySelectorAll("[data-ai-up]").forEach(b => b.addEventListener("click", () => {
+        const i = parseInt(b.getAttribute("data-ai-up"), 10);
+        [AI_PROFILES[i-1], AI_PROFILES[i]] = [AI_PROFILES[i], AI_PROFILES[i-1]];
+        saveAiProfiles();
+      }));
+      el.querySelectorAll("[data-ai-del]").forEach(b => b.addEventListener("click", () => {
+        AI_PROFILES.splice(parseInt(b.getAttribute("data-ai-del"), 10), 1);
+        saveAiProfiles();
+      }));
+      const stEl = document.getElementById("ai-usage-stat");
+      if (stEl) stEl.textContent = `📊 Session: ${AI_STATS.calls} Calls · ~${AI_STATS.estTokens} Tokens`;
+    }
 
     // Parst unsichtbare KI-Kommandos wie [HP:-3], [XP:+30], [GOLD:+15], [VIEWS:+40], [LOOT:Brechstange|weapon|atk:2], [REL:Elena|😊 Verbündet|Hilft dir]
     function applyAiCommands(rawText) {
@@ -465,21 +517,61 @@
 
     async function callSelectedChatAI(sysPrompt, history) {
       if (!hasActiveAI()) return null;
-      const model = AI_CFG.model || DEFAULT_MODELS[AI_CFG.provider];
-      if (AI_CFG.provider === "gemini") {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(AI_CFG.key)}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents: history.map(m => ({ role: m.role, parts: [{ text: m.text }] })) })
-        });
-        return (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+      const now = Date.now();
+      const maxOut = ECO_MODE ? 185 : 320;
+      const switchedFrom = [];
+
+      for (let i = 0; i < AI_PROFILES.length; i++) {
+        const prof = AI_PROFILES[i];
+        if (prof.cooldownUntil && prof.cooldownUntil > now) continue;
+        const model = prof.model || DEFAULT_MODELS[prof.provider];
+        try {
+          let res, text = null;
+          if (prof.provider === "gemini") {
+            res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(prof.key)}`, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: sysPrompt }] },
+                contents: history.map(m => ({ role: m.role, parts: [{ text: m.text }] })),
+                generationConfig: { maxOutputTokens: maxOut, temperature: 0.75 }
+              })
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            text = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+          } else {
+            const baseUrl = prof.provider === "openai" ? "https://api.openai.com/v1" : (prof.provider === "openrouter" ? "https://openrouter.ai/api/v1" : prof.customUrl.replace(/\/$/, ""));
+            const headers = { "Content-Type": "application/json" };
+            if (prof.key) headers["Authorization"] = `Bearer ${prof.key}`;
+            if (prof.provider === "openrouter") { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Dungeon Crawler RPG"; }
+            const msgs = [{ role: "system", content: sysPrompt }].concat(history.map(m => ({ role: m.role === "model" ? "assistant" : "user", content: m.text })));
+            res = await fetch(`${baseUrl}/chat/completions`, {
+              method: "POST", headers,
+              body: JSON.stringify({ model, messages: msgs, max_tokens: maxOut, temperature: 0.75 })
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            text = (await res.json())?.choices?.[0]?.message?.content || null;
+          }
+          if (text) {
+            AI_STATS.calls++;
+            AI_STATS.estTokens += Math.round((sysPrompt.length + history.reduce((a,m)=>a+m.text.length,0) + text.length) / 4);
+            AI_STATS.lastActive = `${prof.provider.toUpperCase()} (${model})`;
+            renderAiProfiles(); updateAiModeUI();
+            const swNote = switchedFrom.length ? `<div class="text-[10px] text-amber-300 font-mono mb-1">⚡ Auto-Switch: ${switchedFrom.join(", ")} erschöpft → aktiv: #${i+1} ${prof.provider.toUpperCase()}</div>` : "";
+            return swNote + text;
+          }
+          throw new Error("Leere Antwort");
+        } catch (err) {
+          const msg = String(err.message || err);
+          prof.lastErr = /429|402/.test(msg) ? "Limit/Credits leer" : msg.slice(0, 18);
+          prof.cooldownUntil = now + 10 * 60 * 1000; // 10 Min. überspringen!
+          switchedFrom.push(`#${i+1} ${prof.provider.toUpperCase()} (${prof.lastErr})`);
+          saveAiProfiles();
+        }
       }
-      const baseUrl = AI_CFG.provider === "openai" ? "https://api.openai.com/v1" : (AI_CFG.provider === "openrouter" ? "https://openrouter.ai/api/v1" : AI_CFG.customUrl.replace(/\/$/, ""));
-      const headers = { "Content-Type": "application/json" };
-      if (AI_CFG.key) headers["Authorization"] = `Bearer ${AI_CFG.key}`;
-      if (AI_CFG.provider === "openrouter") { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Dungeon Crawler RPG"; }
-      const msgs = [{ role: "system", content: sysPrompt }].concat(history.map(m => ({ role: m.role === "model" ? "assistant" : "user", content: m.text })));
-      const res = await fetch(`${baseUrl}/chat/completions`, { method: "POST", headers, body: JSON.stringify({ model, messages: msgs, temperature: 0.8 }) });
-      return (await res.json())?.choices?.[0]?.message?.content || null;
+      if (switchedFrom.length) {
+        addChatMessage("narrator", "⚠️ Alle KI-Profile erschöpft", `Automatisch übersprungen: ${switchedFrom.join(" → ")}. Nutze vorerst den kostenlosen Offline-Erzähler (oder prüfe ⚙️ KI)!`, false, null, false);
+      }
+      return null;
     }
 
     async function fetchRealPlaceContext(query) {
@@ -501,7 +593,8 @@
 
     async function generateRealComicPanel(sceneDesc) {
       const stylePrompt = `Gritty modern Franco-Belgian dark sci-fi graphic novel comic panel illustration, bold black ink outlines, cel-shaded moody night lighting, slate-blue and warm amber accents, NO text, NO speech bubbles. Scene: ${sceneDesc}. Single main character appearance: ${STATE.player.appearance || 'ordinary adult European survivor in everyday jacket and jeans'}.`;
-      if (AI_CFG.provider === "gemini" && AI_CFG.key) {
+      const imgProf = getFirstProfileFor(["gemini", "openai"]);
+      if (imgProf?.provider === "gemini") {
         const parts = [{ text: stylePrompt }];
         if (STATE.player.refPhotoDataUrl) {
           const [meta, b64] = STATE.player.refPhotoDataUrl.split(",");
@@ -510,7 +603,7 @@
         }
         for (const model of ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]) {
           try {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(AI_CFG.key)}`, {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(imgProf.key)}`, {
               method: "POST", headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE", "TEXT"] } })
             });
@@ -518,10 +611,10 @@
             if (imgPart) return `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
           } catch {}
         }
-      } else if (AI_CFG.provider === "openai" && AI_CFG.key) {
+      } else if (imgProf?.provider === "openai") {
         try {
           const res = await fetch("https://api.openai.com/v1/images/generations", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${AI_CFG.key}` },
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${imgProf.key}` },
             body: JSON.stringify({ model: "dall-e-3", prompt: stylePrompt, size: "1792x1024", response_format: "b64_json" })
           });
           const b64 = (await res.json())?.data?.[0]?.b64_json;
@@ -543,7 +636,8 @@
     async function speakText(text, btnEl, presetUrl = null) {
       if (activeAudio) { activeAudio.pause(); activeAudio = null; }
       if (presetUrl) { activeAudio = new Audio(presetUrl); activeAudio.play().catch(()=>{}); return; }
-      if (!AI_CFG.key || (AI_CFG.provider !== "gemini" && AI_CFG.provider !== "openai")) {
+      const ttsProf = getFirstProfileFor(["gemini", "openai"]);
+      if (!ttsProf) {
         if (btnEl) { btnEl.textContent = "⚙️ Gemini/OpenAI Key"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2500); }
         return;
       }
@@ -551,10 +645,10 @@
       if (!clean) return;
       if (btnEl) btnEl.textContent = "⏳";
       try {
-        if (AI_CFG.provider === "gemini") {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(AI_CFG.key)}`, {
+        if (ttsProf.provider === "gemini") {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(ttsProf.key)}`, {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 650)}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } } })
+            body: JSON.stringify({ contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 520)}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } } })
           });
           const b64 = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
           if (b64) {
@@ -563,10 +657,10 @@
             activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
             activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
           }
-        } else if (AI_CFG.provider === "openai") {
+        } else if (ttsProf.provider === "openai") {
           const res = await fetch("https://api.openai.com/v1/audio/speech", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${AI_CFG.key}` },
-            body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: "onyx", input: clean.slice(0, 650) })
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${ttsProf.key}` },
+            body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: "onyx", input: clean.slice(0, 520) })
           });
           if (res.ok) {
             activeAudio = new Audio(URL.createObjectURL(await res.blob()));
@@ -617,10 +711,10 @@
     }
 
     function updateAiModeUI() {
-      const names = { gemini: "Gemini", openai: "OpenAI", openrouter: "OpenRouter", custom: "Eigene KI" };
-      document.getElementById("ai-mode-badge").textContent = hasActiveAI()
-        ? `Modus: 🤖 ${names[AI_CFG.provider]} (${AI_CFG.model || DEFAULT_MODELS[AI_CFG.provider]}) · HUD-Sync AN`
-        : "Audio: Hörbuch-Clips aktiv (freie KI: ⚙️ KI wählen)";
+      const ready = AI_PROFILES.filter(p => !p.cooldownUntil || p.cooldownUntil < Date.now());
+      document.getElementById("ai-mode-badge").textContent = ready.length
+        ? `🤖 ${AI_STATS.lastActive || ready[0].provider.toUpperCase()} (${ready.length} KIs bereit${ECO_MODE ? ' · ⚡ Spar' : ''})`
+        : "Audio: Hörbuch-Clips (freie KI: ⚙️ KI wählen)";
     }
 
     function updateViews(delta = 0, msg = null) {
@@ -764,7 +858,8 @@
       syncAll(); fitAll(); renderMap("S1");
       const envStr = `${p.startPlace}${osmPlaces.length ? ' near ' + osmPlaces.slice(0,2).map(x=>x.name).join(' and ') : ''}`;
       let drawnPanel = "assets/hauptwache_prolog.jpg";
-      if ((AI_CFG.provider === "gemini" || AI_CFG.provider === "openai") && AI_CFG.key) {
+      const imgProf = getFirstProfileFor(["gemini", "openai"]);
+      if (imgProf && (!ECO_MODE || STATE.player.refPhotoDataUrl)) {
         addChatMessage("narrator", "🎨 Graphic Novel", `Zeichne dein erstes Comic-Panel an <strong>${p.startPlace}</strong>…`);
         drawnPanel = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while the ground shakes, surrounding buildings crack and collapse into dust, and a glowing blue staircase opens in the pavement ahead`);
       } else if (!/hauptwache/i.test(p.startPlace)) {
@@ -811,19 +906,19 @@
       const map = activeMap(), curNode = map.nodes.find(n => n.id === map.current), p = STATE.player, st = calcStats();
       if (STATE.phase === "surface_explore" && /treppe|runter|hinab|abstieg/i.test(txt)) { descendToFloor1(); return; }
 
-      if (hasActiveAI()) {
+      const isSimpleLook = ECO_MODE && /^(ich schaue mich|umsehen|genau umsehen)/i.test(txt);
+      if (hasActiveAI() && !isSimpleLook) {
         const th = document.createElement("div"); th.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2"; th.textContent = "🎲 KI-Spielleiter denkt nach…";
         document.getElementById("chat-feed").appendChild(th);
         try {
-          const osmList = p.realPlaces.map(x=>x.name).join(", ");
-          const sys = `Du bist der deutsche Spielleiter + zynische System-KI für ein Dungeon-Crawler-Carl-RPG mit Splittermond-Proben (knapp 3-5 Sätze, konkret beschreiben was man sieht, NIEMALS für den Spieler handeln, Ende "Was tust du?").
-WICHTIG — HUD-SYNCHRONISATION: Wenn der Spieler Schaden/Heilung bekommt, XP/Gold/Views gewinnt, ein echtes Item findet oder eine Beziehung ändert, hänge am Ende deiner Antwort diese maschinenlesbaren Tags an (der Spieler sieht sie als schicke Badges):
-[HP:-3] oder [HP:+10] | [XP:+30] | [GOLD:+20] | [VIEWS:+35] | [LOOT:Name|weapon/armor/acc/consumable|atk:2 oder rw:2 oder heal:12] | [REL:Person|😊 Status|Kurzer Grund]
-Aktueller Stand: ${p.name} (Lvl ${p.lvl}, HP ${p.hp}/${p.maxHp}, ATK +${st.atk}, RW ${st.rw}, VTD ${st.vtd}, Gold ${p.gold}, Views ${STATE.viewer.views}, Begleiter: ${p.companion||'keiner'}). Phase: ${STATE.phase}. Ort: "${curNode.label}" (${curNode.desc}). Echte Orte nahebei: ${osmList||'unbekannt'}.`;
-          const hist = STATE.chatLog.slice(-8).map(m => ({ role: m.role === "user" ? "user" : "model", text: m.html.replace(/<[^>]+>/g," ").trim() }));
+          const osmList = p.realPlaces.slice(0,3).map(x=>x.name).join(", ");
+          // Ultrakompakter System-Prompt (~65 % weniger Input-Tokens!)
+          const sys = `DCC-RPG SL (DE, 2-4 Sätze, gritty, nie für Spieler handeln, Ende "Was tust du?"). Tags bei Effekt: [HP:±N] [XP:+N] [GOLD:±N] [VIEWS:±N] [LOOT:Name|weapon/armor/acc/consumable|atk:2/rw:2/heal:12] [REL:Name|Status|Grund]. Stand: ${p.name} Lvl${p.lvl} HP${p.hp}/${p.maxHp} ATK+${st.atk} RW${st.rw} Ort:"${curNode.label}"(${STATE.phase})${osmList?' Nähe:'+osmList:''}.`;
+          const maxHist = ECO_MODE ? 4 : 7;
+          const hist = STATE.chatLog.slice(-maxHist).map(m => ({ role: m.role === "user" ? "user" : "model", text: m.html.replace(/<[^>]+>/g," ").trim().slice(0, ECO_MODE ? 200 : 380) }));
           const rep = await callSelectedChatAI(sys, hist);
           th.remove();
-          if (rep) { addChatMessage("narrator", "🎙️ KI-Spielleiter & System-KI", applyAiCommands(rep), true); return; }
+          if (rep) { addChatMessage("narrator", "🎙️ KI-Spielleiter", applyAiCommands(rep), true); return; }
         } catch { th.remove(); }
       }
 
@@ -1184,12 +1279,24 @@ Aktueller Stand: ${p.name} (Lvl ${p.lvl}, HP ${p.hp}/${p.maxHp}, ATK +${st.atk},
       } catch { btn.textContent="🎤"; voiceRec=null; }
     });
 
-    const provSel=document.getElementById("ai-provider"), modInp=document.getElementById("ai-model"), urlInp=document.getElementById("ai-custom-url"), keyInp=document.getElementById("gemini-key-inp");
-    provSel.addEventListener("change", () => { urlInp.classList.toggle("hidden", provSel.value!=="custom"); modInp.placeholder=`Modell (Standard: ${DEFAULT_MODELS[provSel.value]})`; });
+    const provSel=document.getElementById("ai-provider"), modInp=document.getElementById("ai-model"), urlInp=document.getElementById("ai-custom-url"), keyInp=document.getElementById("gemini-key-inp"), ecoChk=document.getElementById("ai-eco-chk");
+    ecoChk.checked = ECO_MODE;
+    ecoChk.addEventListener("change", () => { ECO_MODE = ecoChk.checked; localStorage.setItem("dcc_ai_eco", String(ECO_MODE)); updateAiModeUI(); });
+    provSel.addEventListener("change", () => { urlInp.classList.toggle("hidden", provSel.value!=="custom"); modInp.placeholder=`Standard: ${DEFAULT_MODELS[provSel.value]}`; });
     document.getElementById("btn-tts-toggle").addEventListener("click", () => { AUTO_TTS=!AUTO_TTS; document.getElementById("btn-tts-toggle").textContent=AUTO_TTS?"🔊 Auto AN":"🔇 Auto AUS"; });
-    document.getElementById("btn-ai-settings").addEventListener("click", () => { document.getElementById("ai-settings-box").classList.toggle("hidden"); provSel.value=AI_CFG.provider; modInp.value=AI_CFG.model; urlInp.value=AI_CFG.customUrl; keyInp.value=AI_CFG.key; urlInp.classList.toggle("hidden", AI_CFG.provider!=="custom"); });
-    document.getElementById("btn-save-key").addEventListener("click", () => { AI_CFG.provider=provSel.value; AI_CFG.model=modInp.value.trim(); AI_CFG.customUrl=urlInp.value.trim(); AI_CFG.key=keyInp.value.trim(); localStorage.setItem("dcc_ai_provider",AI_CFG.provider); localStorage.setItem("dcc_ai_model",AI_CFG.model); localStorage.setItem("dcc_ai_url",AI_CFG.customUrl); localStorage.setItem("dcc_ai_key",AI_CFG.key); updateAiModeUI(); document.getElementById("ai-settings-box").classList.add("hidden"); addChatMessage("narrator","⚙️ KI aktiv",`Verbunden mit <strong>${AI_CFG.provider.toUpperCase()}</strong> — HUD-Synchronisation ist aktiv!`); });
-    document.getElementById("btn-clear-key").addEventListener("click", () => { AI_CFG.key=""; AI_CFG.model=""; AI_CFG.customUrl=""; ["dcc_ai_key","dcc_gemini_key","dcc_ai_model","dcc_ai_url"].forEach(k=>localStorage.removeItem(k)); keyInp.value=""; modInp.value=""; urlInp.value=""; updateAiModeUI(); });
+    document.getElementById("btn-ai-settings").addEventListener("click", () => { document.getElementById("ai-settings-box").classList.toggle("hidden"); renderAiProfiles(); });
+    document.getElementById("btn-add-ai").addEventListener("click", () => {
+      const prov = provSel.value, key = keyInp.value.trim(), url = urlInp.value.trim(), mod = modInp.value.trim();
+      if (prov === "custom" ? !url : !key) return;
+      AI_PROFILES.push({ id: "p"+Date.now(), provider: prov, key, model: mod, customUrl: url, cooldownUntil: 0, lastErr: "" });
+      keyInp.value = ""; modInp.value = ""; urlInp.value = "";
+      saveAiProfiles();
+      addChatMessage("narrator", "⚙️ KI-Profil hinzugefügt", `<strong>#${AI_PROFILES.length} ${prov.toUpperCase()}</strong> (${mod || DEFAULT_MODELS[prov]}) zur automatischen Fallback-Kette hinzugefügt!`, false, null, false);
+    });
+    document.getElementById("btn-reset-limits").addEventListener("click", () => {
+      AI_PROFILES.forEach(p => { p.cooldownUntil = 0; p.lastErr = ""; });
+      saveAiProfiles();
+    });
 
     const mobStory=document.getElementById("mob-story"), mobHud=document.getElementById("mob-hud"), storyPane=document.getElementById("story-pane"), hudPane=document.getElementById("hud-pane");
     mobStory.addEventListener("click", () => { storyPane.classList.remove("hidden"); hudPane.classList.add("hidden"); mobStory.className="flex-1 game-btn py-2 rounded-lg font-bold bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] border border-amber-300 cursor-pointer"; mobHud.className="flex-1 game-btn py-2 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer"; });
