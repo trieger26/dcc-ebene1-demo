@@ -444,15 +444,58 @@
       addChatMessage("system-ai", "🎺 SYSTEM-KI · WILLKOMMEN AUF EBENE 1!", `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir erstreckt sich ein riesiges graues Hohlblock-Labyrinth — und direkt vor dir leuchtet das grüne Schild von <strong>Safe Room #1-01</strong>.<br/><em>„Willkommen im Welt-Dungeon, ${PLAYER.name}! 72 Stunden bis zum Kollaps. Deine Chancen stehen miserabel — aber die ganze Galaxis schaut zu!“</em><br/><span class="text-amber-300">🗺️ Die interaktive Ebene-1-Karte ist jetzt freigeschaltet!</span>`, true, "assets/audio/descent_e1.wav");
     }
 
+    let SURFACE_LOOTED = false;
+    function getSurfaceLookHtml() {
+      const place = PLAYER.startPlace || "dein Standort an der Oberfläche";
+      const pl = place.toLowerCase();
+      let obj = "einen <strong>aufgebrochenen Kofferraum</strong> eines verlassenen Kleinwagens (innen schimmern eine Warnweste, ein Verbandskasten und ein Abschleppseil)";
+      if (/park|wald|wiese|feld|fluss/.test(pl)) obj = "eine umgekippte <strong>Parkbank mit einem verlassenen Wanderrucksack</strong> (darin rascheln Wasserflaschen, ein Feuerzeug und eine Regenjacke)";
+      else if (/supermarkt|laden|einkauf|markt|shop/.test(pl)) obj = "einen <strong>umgestürzten Einkaufswagen</strong> zwischen Trümmern (Konserven, eine Packung Batterien, ein Küchenmesser und ein Feuerzeug liegen verstreut)";
+      else if (/garten|haus|wohnung|balkon|keller|garage/.test(pl)) obj = "die <strong>eingestürzte Gartenhütte / Garage</strong> neben dir (zwischen Holzbrettern liegen ein Benzinkanister-Rest, Arbeitshandschuhe, Klebeband und ein Verbandskasten)";
+      return `<strong>🔍 Du schaust dich genau bei „${place}“ um:</strong><br/>
+        • <strong>Direkt in Reichweite:</strong> ${SURFACE_LOOTED ? 'Die brauchbaren Sachen hast du hier bereits eingesackt.' : obj}.<br/>
+        • <strong>40 Meter entfernt im Staub:</strong> Zwei panische <strong>Überlebende</strong> schreien durcheinander und starren ungläubig in den leeren Nachthimmel.<br/>
+        • <strong>Die Umgebung:</strong> Alles Überdachte ist wie abgeschnitten verschwunden; ein schneidend kalter Wind zieht auf.<br/>
+        • <strong>15 Meter vor dir:</strong> Die <strong>bläulich leuchtende Treppe</strong> in den Dungeon — aus der Tiefe steigt warme, feuchte Luft auf.<br/>
+        <span class="text-slate-400">Was willst du damit anstellen? (z. B. etwas einpacken, die Überlebenden rufen oder die Treppe hinabsteigen?)</span>`;
+    }
+
+    function getFloor1LookHtml(node) {
+      if (node.id === "E1" || node.type === "saferoom") {
+        return `<strong>🔍 Du schaust dich genau in „${node.label}“ um:</strong><br/>
+          • <strong>Rechts an der Betonwand:</strong> Ein flackerndes grünes <strong>System-Terminal</strong> (zeigt noch 14,2 % verbleibende Menschheit) und eine kleine Metall-Werkbank.<br/>
+          • <strong>In der Mitte:</strong> Zwei schlichte Feldbetten, ein Trinkwasser-Spender und dein <strong>Game Guide</strong>, der dich hinter einem Klapptisch abwartend mustert.<br/>
+          • <strong>An der schweren Stahltür:</strong> Ein kleiner Spion hinaus in den nebligen Hohlblock-Korridor.<br/>
+          <span class="text-slate-400">Was tust du?</span>`;
+      }
+      if (node.id === "E2") {
+        return `<strong>🔍 Du schaust dich genau in „${node.label}“ um:</strong><br/>
+          • <strong>Boden &amp; Luft:</strong> Kniehoher feuchter Nebel und <strong>gelb leuchtende Sporen-Wolken</strong> (hoch brennbar bei offenen Flammen!).<br/>
+          • <strong>Links an der Wand:</strong> Alte, brüchige <strong>Glas-Brutkästen</strong> und verrostete Gießrohre — gute Deckung oder zum Zerschießen.<br/>
+          • <strong>Voraus im Schatten:</strong> Rascheln von Hohlblock-Kobolden und schweres Stampfen aus Richtung der Boss-Kammer.<br/>
+          <span class="text-slate-400">Was tust du?</span>`;
+      }
+      if (node.id === "E3") {
+        return `<strong>🔍 Du schaust dich genau in „${node.label}“ um:</strong><br/>
+          • <strong>Am Boden:</strong> Vier spiegelglatte, <strong>frisch geölte Bowlingbahnen</strong> (rutschig für Gegner — oder für dich!).<br/>
+          • <strong>An der Rückgabe:</strong> Ein ganzes Regal voller <strong>schwerer Bowlingkugeln</strong> und ein offener <strong>Starkstrom-Kasten</strong> neben Bahn 4.<br/>
+          • <strong>Hinten bei den Pins:</strong> Ein hölzerner Thron aus zertrümmerten Kegeln — das Revier des Kegelkönigs.<br/>
+          <span class="text-slate-400">Was tust du?</span>`;
+      }
+      return `<strong>🔍 Du schaust dich genau in „${node.label}“ um:</strong><br/>
+        • <strong>Architektur:</strong> Graue, feuchte Hohlblockstein-Wände, tropfende Deckenrohre und rissiger Betonboden.<br/>
+        • <strong>Taktische Details:</strong> Mehrere umgestürzte Stahlkisten als Deckung, ein lockeres Lüftungsgitter an der Decke und ${node.grind ? 'frische Kampfspuren plus schweres Atmen aus der nahen Boss-Kammer.' : 'eine ruhige, übersichtliche Kreuzung ohne direkte Gegner.'}<br/>
+        <span class="text-slate-400">Was tust du?</span>`;
+    }
+
     async function handlePlayerChat(userText) {
       const txt = userText.trim();
       if (!txt) return;
       if (GAME_PHASE === "surface") {
-        // Nutzer beantwortet die Einstiegsfrage direkt im Chat!
         startSurfaceStory(txt.split(/[,.\-]/)[0].trim().slice(0, 24) || "Christian", "Überlebender", "", txt);
         return;
       }
-      if (GAME_PHASE === "surface_ready" && /treppe|runter|hinab|dungeon|geh/i.test(txt)) {
+      if (GAME_PHASE === "surface_ready" && /treppe|runter|hinab|dungeon|abstieg/i.test(txt)) {
         addChatMessage("user", `🧑 ${PLAYER.name}`, txt);
         descendToFloor1();
         return;
@@ -460,6 +503,8 @@
       addChatMessage("user", `🧑 ${PLAYER.name}`, txt);
 
       const curNode = MAP_DATA.nodes.find(n => n.id === MAP_DATA.current);
+      const isSurface = GAME_PHASE !== "floor1";
+      const curLocationName = isSurface ? `Oberfläche: ${PLAYER.startPlace}` : curNode.label;
 
       // 1) Wenn Gemini API-Key gesetzt -> echter Live-KI-Spielleiter!
       if (GEMINI_KEY) {
@@ -468,8 +513,8 @@
         thinking.textContent = "🎲 Spielleiter & System-KI denken nach…";
         document.getElementById("chat-feed").appendChild(thinking);
         try {
-          const sysPrompt = `Du bist der deutsche Spielleiter + zynische System-KI für ein Dungeon-Crawler-Carl-RPG (Ebene 1: Hohlblock-Labyrinth, dunkler Galgenhumor, gritty anti-Borant Ton, NIEMALS für Christian handeln, immer knapp 3-5 Sätze + Ende "Was tust du?").
-Aktueller Stand: Christian (Lvl ${PLAYER.lvl}, HP ${PLAYER.hp}/${PLAYER.maxHp}, MP ${PLAYER.mp}/${PLAYER.maxMp}, Gold ${PLAYER.gold}, Views ${VIEWER.views}) + Hund Benni sind in "${curNode.label}" (${curNode.desc}). Kollaps-Timer: ${formatTimer(MAP_DATA.remainingSec)}.`;
+          const sysPrompt = `Du bist der deutsche Spielleiter + zynische System-KI für ein Dungeon-Crawler-Carl-RPG (dunkler Galgenhumor, gritty anti-Borant Ton, NIEMALS für den Spieler handeln, immer anschaulich beschreiben was der Spieler am aktuellen Ort konkret sieht & womit er interagieren kann, 3-5 Sätze + Ende "Was tust du?").
+Aktueller Stand: ${PLAYER.name} (${PLAYER.role}${PLAYER.companion ? ', Begleiter: ' + PLAYER.companion : ''}, Lvl ${PLAYER.lvl}, HP ${PLAYER.hp}/${PLAYER.maxHp}, Gold ${PLAYER.gold}, Views ${VIEWER.views}) befindet sich aktuell an folgendem Ort: "${curLocationName}" (${isSurface ? 'Noch OBEN AN DER OBERFLÄCHE nach dem Weltkollaps, 15m vor der leuchtenden Treppe in Ebene 1' : curNode.desc}).`;
           const recent = CHAT_HISTORY.slice(-8).map(m => ({ role: m.role, parts: [{ text: m.text }] }));
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
             method: "POST",
@@ -487,21 +532,45 @@ Aktueller Stand: Christian (Lvl ${PLAYER.lvl}, HP ${PLAYER.hp}/${PLAYER.maxHp}, 
         } catch (e) { thinking.remove(); }
       }
 
-      // 2) Eingebauter Offline-DCC-Erzähler (sofort spielbar ohne Key!)
+      // 2) Eingebauter Offline-DCC-Erzähler (ortsbezogen: Oberfläche vs. Ebene 1!)
       const low = txt.toLowerCase();
       let reply = "";
-      if (/benni|hund/.test(low)) {
-        reply = `Benni legt den Kopf schief, schnüffelt an den feuchten Hohlblock-Steinen von <strong>${curNode.label}</strong> und knurrt leise Richtung Korridor. Sein Blick sagt klar: <em>Bleib wachsam, Herrchen.</em><br/><span class="text-slate-400">Was tust du?</span>`;
-      } else if (/umseh|schau|such|guide|hinweis/.test(low)) {
-        reply = `Du lässt den Blick über <strong>${curNode.label}</strong> schweifen: kalte Betonwände, tropfende Rohre und flackernde Notbeleuchtung. ${curNode.grind ? 'Aus den Seitengängen hörst du metallisches Kratzen — hier lauert noch Beute und ein Boss.' : 'Hier ist es vorerst ruhig — ideal zum Durchatmen oder für den nächsten Schritt auf der Karte.'}<br/><span class="text-slate-400">Was tust du?</span>`;
-      } else if (/show|zuschauer|spektak|stunt|kamera/.test(low)) {
-        const gain = 20 + d(30);
-        updateViews(gain, `🔥 Show-Aktion in ${curNode.label}! (+${gain} Views)`);
-        reply = `Eine schwebende Borant-Kamera-Drohne surrt blitzschnell heran und zoomt auf dich! <strong>👁️ +${gain} Zuschauer</strong> feiern deinen Auftritt — im Feed blinkt ein kurzes <em>„Endlich mal jemand mit Mumm!“</em> auf.<br/><span class="text-slate-400">Was tust du?</span>`;
+      if (isSurface) {
+        if (/umseh|schau|such|blick|was seh/.test(low)) {
+          reply = getSurfaceLookHtml();
+        } else if (/nehm|pack|plünder|öffn|kofferraum|rucksack|wagen|hütte|garage|verband|seil|feuerzeug|messer|handschuh|sammel/.test(low)) {
+          if (!SURFACE_LOOTED) {
+            SURFACE_LOOTED = true;
+            PLAYER.potions++;
+            PLAYER.bag.push("🔥 Feuerzeug & Verbandskasten (+1 Heiltrank)");
+            syncHeader();
+            updateViews(12, "🎒 Cleveres Plündern an der Oberfläche (+12 Views).");
+            reply = `Schnell durchsuchst du die Trümmer bei <strong>${PLAYER.startPlace}</strong> und sicherst dir ein <strong>Feuerzeug</strong>, etwas <strong>Klebeband</strong> und einen <strong>Verbandskasten (+1 Heiltrank)</strong> — genau das Richtige für die Tiefe! Die Luft wird spürbar kälter.<br/><span class="text-slate-400">Willst du noch die anderen Überlebenden ansprechen oder jetzt die leuchtende Treppe hinabsteigen?</span>`;
+          } else {
+            reply = `Du hast hier bei <strong>${PLAYER.startPlace}</strong> bereits alles Brauchbare eingesteckt. Der eisige Wind beißt im Gesicht — nur noch aus der leuchtenden Treppe 15 Meter voraus strömt Wärme.<br/><span class="text-slate-400">Was tust du?</span>`;
+          }
+        } else if (/ruf|überlebend|mensch|sprech|frag|helf|leute/.test(low)) {
+          updateViews(18, "🗣️ Erste Begegnung an der Oberfläche (+18 Views).");
+          reply = `Du rufst zu den beiden Überlebenden hinüber. Eine Frau in zerknitterter Jacke dreht sich blass zu dir um: <em>„Ist… ist das echt? Mein ganzes Haus ist einfach weg! Gehst du da wirklich runter?!“</em> Ihr Begleiter starrt zitternd auf die leuchtende Treppe.<br/><span class="text-slate-400">Was antwortest oder tust du?</span>`;
+        } else if (/benni|hund|begleit|ausrüst/.test(low)) {
+          reply = `${PLAYER.companion ? `<strong>${PLAYER.companion}</strong> weicht nicht von deiner Seite und starrt angespannt zur leuchtenden Treppe.` : 'Du prüfst kurz deine Taschen und deine improvisierte Waffe.'} Dein Puls hämmert, aber du bist handlungsfähig.<br/><span class="text-slate-400">Was tust du bei ${PLAYER.startPlace}?</span>`;
+        } else {
+          reply = `Bei <strong>${PLAYER.startPlace}</strong> setzt du deine Aktion um (<em>„${txt}“</em>). Staub rieselt durch die eisige Nachtluft, während 15 Meter vor dir das bläuliche Licht der Dungeon-Treppe flackert. Klicke <strong>👀 Umsehen</strong> für alle Details vor Ort oder steig die <strong>🪜 Treppe</strong> hinab!<br/><span class="text-slate-400">Was tust du?</span>`;
+        }
       } else {
-        reply = `Du setzt deinen Plan in <strong>${curNode.label}</strong> um (<em>„${txt}“</em>). Benni sichert deine Flanke, während irgendwo in den Beton-Gängen ein fernes Scheppern widerhallt. Nutze die <strong>🗺️ Karte</strong> rechts für Reisen, Grinden &amp; Bosskämpfe — oder trag oben unter <strong>⚙️ KI-Key</strong> deinen Gemini-Key ein, um völlig freie KI-Dialoge zu führen!<br/><span class="text-slate-400">Was tust du?</span>`;
+        if (/umseh|schau|such|blick|was seh/.test(low)) {
+          reply = getFloor1LookHtml(curNode);
+        } else if (/benni|hund|begleit|ausrüst/.test(low)) {
+          reply = `${PLAYER.companion || 'Benni'} schnüffelt wachsam am Betonboden von <strong>${curNode.label}</strong> und spitzt die Ohren Richtung Korridor. Deine Ausrüstung sitzt fest.<br/><span class="text-slate-400">Was tust du?</span>`;
+        } else if (/show|zuschauer|spektak|stunt|kamera/.test(low)) {
+          const gain = 20 + d(30);
+          updateViews(gain, `🔥 Show-Aktion in ${curNode.label}! (+${gain} Views)`);
+          reply = `Eine schwebende Borant-Kamera-Drohne surrt heran und zoomt auf dich! <strong>👁️ +${gain} Zuschauer</strong> feiern deinen Auftritt in <strong>${curNode.label}</strong>.<br/><span class="text-slate-400">Was tust du?</span>`;
+        } else {
+          reply = `In <strong>${curNode.label}</strong> setzt du deinen Plan um (<em>„${txt}“</em>). Aus den benachbarten Hohlblock-Gängen hallt ein dumpfes Scheppern. Klicke <strong>👀 Umsehen</strong> für interaktive Details im Raum oder nutze die <strong>🗺️ Karte</strong> rechts!<br/><span class="text-slate-400">Was tust du?</span>`;
+        }
       }
-      addChatMessage("narrator", "🎙️ Erzähler", reply, true);
+      addChatMessage("narrator", `🎙️ Erzähler · ${isSurface ? PLAYER.startPlace : curNode.label}`, reply, true);
     }
 
     // === HELPERS ===
