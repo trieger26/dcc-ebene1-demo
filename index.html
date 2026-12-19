@@ -301,11 +301,11 @@
     const SURFACE_MAP = {
       current: "S1", remainingSec: 60 * 60,
       nodes: [
-        { id:"S1", x:140, y:175, label:"Dein Startort", type:"clear", searched:false, desc:"Hier stehst du mitten im Kollaps." },
-        { id:"S2", x:255, y:95,  label:"Verschlossener Kombi", type:"loot", searched:false, locked:true, desc:"Ein verbeulter Kombi mit klemmendem Kofferraum & einem abgeschlossenen Alukoffer daneben — Schlösser knacken oder aufbrechen!" },
-        { id:"S3", x:275, y:235, label:"Streit um Rucksack", type:"npc", resolved:false, desc:"Zwischen den Trümmern liegt ein stabiler Feuerwehr-Rucksack (Brechstange & Stirnlampe) — doch zwei Überlebende (Elena & Marko) beanspruchen ihn! Überreden, Bedrohen oder Überwältigen?" },
-        { id:"S4", x:155, y:70,  label:"Namenloses Tier", type:"pet", resolved:false, desc: ACTIVE_STRAY.desc },
-        { id:"S5", x:425, y:165, label:"🪜 Dungeon-Treppe", type:"stairs", desc:"Bläulich leuchtende Treppe tief in den Boden — Abstieg zu Ebene 1!" }
+        { id:"S1", x:140, y:175, label:"Dein Startort", type:"clear", visited:true, searched:false, desc:"Hier stehst du mitten im Kollaps." },
+        { id:"S2", x:255, y:95,  label:"Trümmerfeld (NO)", realLabel:"Verschlossener Kombi", type:"loot", visited:false, searched:false, locked:true, desc:"Unbekannter Bereich im Nordosten — erst beim Betreten siehst du, was dich dort erwartet.", realDesc:"Ein verbeulter Kombi mit klemmendem Kofferraum & abgeschlossenem Alukoffer — Schlösser knacken oder aufbrechen!" },
+        { id:"S3", x:275, y:235, label:"Seitenstraße (SO)", realLabel:"Streit um Rucksack", type:"npc", visited:false, resolved:false, desc:"Unbekannter Bereich im Südosten — aus dem Staub dringen dumpfe Stimmen.", realDesc:"Zwischen den Trümmern liegt ein stabiler Feuerwehr-Rucksack — doch Elena & Marko beanspruchen ihn! Überreden, Bedrohen oder Überwältigen?" },
+        { id:"S4", x:155, y:70,  label:"Hinterhof (N)", realLabel:"Namenloses Tier", type:"pet", visited:false, resolved:false, desc:"Unbekannter Bereich im Norden — irgendetwas bewegt sich zwischen umgestürzten Kisten.", realDesc: ACTIVE_STRAY.desc },
+        { id:"S5", x:425, y:165, label:"🪜 Leuchtende Treppe", type:"stairs", visited:true, desc:"Bläulich leuchtende Treppe tief in den Boden — Abstieg zu Ebene 1!" }
       ],
       edges: [
         { from:"S1", to:"S2", time:"3 Min.", dir:"NO", explored:true },
@@ -315,6 +315,8 @@
         { from:"S3", to:"S5", time:"5 Min.", dir:"NO", explored:false }
       ]
     };
+    let SURFACE_RANDOM_DONE = false;
+    let SURFACE_STEPS = 0;
 
     const FLOOR1_MAP = {
       current: "E1", remainingSec: 72 * 3600,
@@ -575,16 +577,19 @@
       PLAYER.realPlaces = osmPlaces;
       SURFACE_MAP.nodes[0].label = PLAYER.startPlace.slice(0, 22);
       if (osmPlaces.length > 0) {
-        SURFACE_MAP.nodes[1].label = `Kombi bei ${osmPlaces[0].name}`.slice(0, 22);
-        SURFACE_MAP.nodes[1].desc = `Wo eben noch „${osmPlaces[0].name}“ stand, liegt ein verbeulter Kombi mit klemmendem Kofferraum & abgeschlossenem Alukoffer — Schlösser knacken oder aufbrechen!`;
+        SURFACE_MAP.nodes[1].label = `Bei ${osmPlaces[0].name}`.slice(0, 22);
+        SURFACE_MAP.nodes[1].desc = `Unbekannter Bereich bei „${osmPlaces[0].name}“ — erst beim Betreten siehst du, was dort liegt.`;
+        SURFACE_MAP.nodes[1].realDesc = `Wo eben noch „${osmPlaces[0].name}“ stand, liegt ein verbeulter Kombi mit klemmendem Kofferraum & abgeschlossenem Alukoffer — Schlösser knacken oder aufbrechen!`;
       }
       if (osmPlaces.length > 1) {
         SURFACE_MAP.nodes[2].label = `Bei ${osmPlaces[1].name}`.slice(0, 22);
-        SURFACE_MAP.nodes[2].desc = `Nahe „${osmPlaces[1].name}“ streiten Elena & Marko — Überreden (CHA), Schleichen, Flucht oder Kampf!`;
+        SURFACE_MAP.nodes[2].desc = `Unbekannter Bereich nahe „${osmPlaces[1].name}“ — aus dem Staub dringen Stimmen.`;
+        SURFACE_MAP.nodes[2].realDesc = `Nahe „${osmPlaces[1].name}“ liegt ein stabiler Feuerwehr-Rucksack — doch Elena & Marko beanspruchen ihn! Überreden, Bedrohen oder Überwältigen?`;
       }
       if (osmPlaces.length > 2) {
-        SURFACE_MAP.nodes[3].label = `Nahe ${osmPlaces[2].name}`.slice(0, 22);
-        SURFACE_MAP.nodes[3].desc = `Nahe „${osmPlaces[2].name}“: ${ACTIVE_STRAY.desc}`;
+        SURFACE_MAP.nodes[3].label = `Bei ${osmPlaces[2].name}`.slice(0, 22);
+        SURFACE_MAP.nodes[3].desc = `Unbekannter Bereich nahe „${osmPlaces[2].name}“ — irgendetwas raschelt zwischen Kisten.`;
+        SURFACE_MAP.nodes[3].realDesc = `Nahe „${osmPlaces[2].name}“: ${ACTIVE_STRAY.desc}`;
       }
 
       document.getElementById("hdr-name").innerHTML = `${PLAYER.name} <span class="text-xs font-normal text-slate-400">· ${PLAYER.role}${PLAYER.companion ? ' &amp; ' + PLAYER.companion : ''}</span>`;
@@ -611,7 +616,7 @@
         : "";
       addChatMessage("narrator", `🎙️ Erzähler · ${PLAYER.startPlace}`,
         `Der Boden unter <strong>${PLAYER.startPlace}</strong> bebt — dann stürzen sämtliche Gebäude um dich herum lautlos in sich zusammen.${realSnippet}<br/><br/>
-        <strong>🗺️ Deine Oberflächen-Karte ist aktiv:</strong> Du kannst den verschlossenen Kombi aufbrechen/knacken, mit den Überlebenden reden (oder kämpfen/fliehen), das <em>namenlose Tier</em> anlocken oder zur <strong>🪜 Dungeon-Treppe</strong> gehen!<br/><strong>Was tust du?</strong>`, true);
+        <strong>🗺️ Deine Oberflächen-Karte ist aktiv:</strong> Rund um dich liegen unerkundete Bereiche (was dort wartet, erfährst du erst beim Hinlaufen — und auch unterwegs kann jederzeit etwas passieren!) und im Osten schimmert die <strong>🪜 leuchtende Treppe</strong>.<br/><strong>Was tust du?</strong>`, true);
     }
 
     function descendToFloor1() {
@@ -915,8 +920,11 @@
         if (isCur) out += `<rect x="${n.x-21}" y="${n.y-19}" width="42" height="38" rx="6" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.6"/>`;
         else if (isSel) out += `<rect x="${n.x-20}" y="${n.y-18}" width="40" height="36" rx="6" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-width="1.6"/>`;
         else if (onR) out += `<rect x="${n.x-19}" y="${n.y-17}" width="38" height="34" rx="5" fill="none" stroke="#f59e0b" stroke-dasharray="3 2"/>`;
+        const isHiddenSurface = !isFloor1 && n.visited === false;
         const icons = { saferoom:"🛡️", danger:"⚔️", stairs:"🪜", loot:"🔒", npc:"🗣️", pet:"🐾", secret:"🗝️", unknown:"?", clear:"📍" };
-        out += `<rect x="${n.x-14}" y="${n.y-13}" width="28" height="26" rx="${n.type==='unknown'?6:3}" fill="#090d14" stroke="${wall}" stroke-width="2.2" ${n.type==='unknown'?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" fill="${wall}" font-size="11" font-weight="bold">${icons[n.type]||'●'}</text>`;
+        const iconTxt = isHiddenSurface ? "?" : (icons[n.type] || "●");
+        const nodeStroke = isHiddenSurface ? (isSel ? "#f59e0b" : "#64748b") : wall;
+        out += `<rect x="${n.x-14}" y="${n.y-13}" width="28" height="26" rx="${(n.type==='unknown'||isHiddenSurface)?6:3}" fill="#090d14" stroke="${nodeStroke}" stroke-width="2.2" ${(n.type==='unknown'||isHiddenSurface)?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" fill="${nodeStroke}" font-size="11" font-weight="bold">${iconTxt}</text>`;
         if (isCur) out += `<circle cx="${n.x+14}" cy="${n.y-12}" r="4" fill="#38bdf8" stroke="#090d14" stroke-width="1.4"/>`;
         const lw = Math.max(48, n.label.length*4.9+10);
         out += `<rect x="${n.x-lw/2}" y="${n.y+16}" width="${lw}" height="13" rx="3" fill="#121a28" fill-opacity="0.92" stroke="${isCur?'#38bdf8':(isSel?'#f59e0b':'#334155')}" stroke-width="0.8"/><text x="${n.x}" y="${n.y+25}" text-anchor="middle" fill="${isCur?'#38bdf8':(isSel?'#f59e0b':'#e2e8f0')}" font-size="8" font-weight="${isCur||isSel?'bold':'600'}">${n.label}</text></g>`;
@@ -979,16 +987,86 @@
 
       info.innerHTML = `<div class="flex items-center justify-between"><strong class="text-white">${sel.id}: ${sel.label}</strong><span class="text-[10px] text-slate-400">${sel.id===map.current?'📍 Standort':'🎯 Ziel'}</span></div><div class="text-slate-300">${sel.desc}</div>${actHtml}${routeHtml}`;
 
+      // === UNTERWEGS-ZUFALLSBEGEGNUNG (MIND. 1× GARANTIERT AN DER OBERFLÄCHE!) ===
+      function triggerTravelEncounter(container, destNode) {
+        const pool = [
+          {
+            title: "🏃 Zufallsbegegnung unterwegs: Verwirrter Jogger!",
+            text: "Mitten im Staub stolpert dir ein atemloser Jogger entgegen, einen Rucksack fest an die Brust gepresst: <em>„Die ganze Innenstadt ist weg! Weißt du, was diese blaue Treppe ist?!“</em>",
+            btns: [
+              { id:"re-a", lbl:"🗣️ Beruhigen & Infos tauschen (CHA · MW 13)", cls:"bg-emerald-500 text-[#071320]", fn:() => {
+                const c = rollSkillCheck("reden", 13);
+                if (c.ok) { PLAYER.potions++; PLAYER.bag.push("🥤 Energydrink vom Jogger (+1 Heilung)"); syncHeader(); addChatMessage("narrator","🗣️ Zufallsbegegnung",`${c.badge}<br/>Der Jogger atmet auf, drückt dir einen <strong>Energydrink (+1 Heilung)</strong> in die Hand und warnt dich vor unruhigen Plünderern in der Nähe!`); }
+                else addChatMessage("narrator","🗣️ Zufallsbegegnung",`${c.badge}<br/>Der Jogger schüttelt panisch den Kopf und rennt im Staub davon.`);
+              }},
+              { id:"re-b", lbl:"👤 Unbemerkt ausweichen (GES · MW 12)", cls:"bg-slate-700 text-slate-200", fn:() => {
+                const c = rollSkillCheck("schleich", 12);
+                addChatMessage("narrator","👤 Ausgewichen",`${c.badge}<br/>Du trittst in den Schatten und lässt ihn vorbeilaufen.`);
+              }}
+            ]
+          },
+          {
+            title: "🎰 Zufallsbegegnung unterwegs: Umgekippter Snack-Automat!",
+            text: "Quer über dem rissigen Gehweg liegt ein umgestürzter Snack- &amp; Getränkeautomat. Das Glas hat einen breiten Riss — drinnen liegen noch Riegel, Wasserflaschen und ein Taschenmesser!",
+            btns: [
+              { id:"re-a", lbl:"🔓 Klappe aufhebeln (GES · MW 13)", cls:"bg-sky-400 text-[#071320]", fn:() => {
+                const c = rollSkillCheck("schloss", 13);
+                if (c.ok) { PLAYER.potions++; PLAYER.bag.push("🍫 Proviant-Riegel & Wasser (+1 Heilung)"); syncHeader(); addChatMessage("narrator","🔓 Fund unterwegs!",`${c.badge}<br/>Sauber aufgehebelt! Du sicherst dir <strong>Proviant &amp; Wasser (+1 Heilung)</strong>!`); }
+                else addChatMessage("narrator","🔒 Verklemmt",`${c.badge}<br/>Die Klappe klemmt — du ziehst weiter.`);
+              }},
+              { id:"re-b", lbl:"💪 Scheibe einschlagen (STR · MW 12)", cls:"bg-amber-400 text-[#071320]", fn:() => {
+                const c = rollSkillCheck("kraft", 12);
+                if (c.ok) { PLAYER.potions++; PLAYER.atk++; PLAYER.bag.push("🔪 Klappmesser aus Automat (+1 ATK)"); syncHeader(); addChatMessage("narrator","💪 Aufgebrochen!",`${c.badge}<br/>Das Glas bricht! Du greifst <strong>Proviant (+1 Heilung)</strong> und ein <strong>Klappmesser (+1 ATK)</strong>!`); }
+                else { PLAYER.hp = Math.max(2, PLAYER.hp-2); syncHeader(); addChatMessage("narrator","💥 Schnittwunde!",`${c.badge}<br/>Du schneidest dich an den Scherben (−2 HP) und lässt es sein.`); }
+              }}
+            ]
+          },
+          {
+            title: "⚠️ Zufallsbegegnung unterwegs: Nachbeben &amp; Riss im Asphalt!",
+            text: "Plötzlich bebt der Boden erneut! Ein Straßenschild kippt krachend in deine Richtung, während der Asphalt direkt vor deinen Stiefeln aufreißt!",
+            btns: [
+              { id:"re-a", lbl:"🏃 Schnell zur Seite springen (Flucht · MW 13)", cls:"bg-amber-400 text-[#071320]", fn:() => {
+                const c = rollSkillCheck("flucht", 13);
+                if (c.ok) { addXp(25); addChatMessage("narrator","🏃 Knapp entkommen!",`${c.badge}<br/>Mit einem beherzten Sprung weichst du dem Schild aus (+25 XP) und entdeckst daneben sogar eine intakte Taschenlampe!`); }
+                else { PLAYER.hp = Math.max(2, PLAYER.hp-3); syncHeader(); addChatMessage("narrator","💥 Getroffen!",`${c.badge}<br/>Ein Trümmerteil streift deine Schulter (−3 HP), bevor du dich aufrappelst.`); }
+              }}
+            ]
+          }
+        ];
+        const ev = pool[Math.floor(Math.random() * pool.length)];
+        addChatMessage("system-ai", ev.title, `${ev.text}<br/><span class="text-amber-300">⚡ Reagiere rechts im Karten-Panel auf die Begegnung!</span>`, true);
+        const box = document.createElement("div");
+        box.className = "action-box p-2.5 rounded-lg bg-[#121a28] border-2 border-amber-400/80 space-y-2 text-xs";
+        box.innerHTML = `<div class="font-bold text-amber-300">${ev.title}</div><div class="text-[11px] text-slate-200">${ev.text}</div><div class="flex flex-wrap gap-1.5">${ev.btns.map(b=>`<button id="${b.id}" class="game-btn px-2 py-1 rounded ${b.cls} font-bold text-[10px] cursor-pointer">${b.lbl}</button>`).join("")}</div>`;
+        container.prepend(box);
+        ev.btns.forEach(b => box.querySelector("#" + b.id).addEventListener("click", () => { b.fn(); box.remove(); }));
+      }
+
       // === HANDLERS ===
       document.getElementById("walk-btn")?.addEventListener("click", () => {
         const fromLbl = byId[map.current].label;
         map.current = sel.id; map.remainingSec -= route.totalMin * 60;
         route.edges.forEach(e => e.explored = true);
+        if (sel.visited === false) {
+          sel.visited = true;
+          if (sel.realDesc) sel.desc = sel.realDesc;
+        }
         let added = 0;
         if (GAME_PHASE === "floor1") route.nodes.forEach(id => { const nd = map.nodes.find(x=>x.id===id); if(nd && nd.type==="unknown") added += expandFrontier(nd); });
         if (added > 0) { VIEWER.grindStreak = 0; updateViews(20 + d(25), `🗺️ Neuer Korridor entdeckt!`); }
         syncHeader(); centerOn(sel.id); renderMap(sel.id);
         addChatMessage("narrator", `🎙️ Erzähler · ${sel.label}`, `Du läufst von <strong>${fromLbl}</strong> zu <strong>${sel.label}</strong> (−${route.totalMin} Min.). ${describeCurrentLocation()}`, true);
+
+        // Zufallsbegegnung unterwegs: an der Oberfläche mind. 1× garantiert beim 1./2. Weg!
+        if (GAME_PHASE === "surface_explore") {
+          SURFACE_STEPS++;
+          if ((!SURFACE_RANDOM_DONE && (SURFACE_STEPS >= 2 || Math.random() < 0.65)) || (SURFACE_RANDOM_DONE && Math.random() < 0.30)) {
+            SURFACE_RANDOM_DONE = true;
+            triggerTravelEncounter(document.getElementById("map-info"), sel);
+          }
+        } else if (Math.random() < 0.28) {
+          triggerTravelEncounter(document.getElementById("map-info"), sel);
+        }
       });
 
       document.getElementById("btn-go-e1")?.addEventListener("click", descendToFloor1);
