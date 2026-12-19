@@ -667,40 +667,64 @@
     async function speakText(text, btnEl, presetUrl = null) {
       if (activeAudio) { activeAudio.pause(); activeAudio = null; }
       if (presetUrl) { activeAudio = new Audio(presetUrl); activeAudio.play().catch(()=>{}); return; }
-      const ttsProf = getFirstProfileFor(["gemini", "openai"]);
-      if (!ttsProf) {
+      const ttsProfs = AI_PROFILES.filter(p => (p.provider === "gemini" || p.provider === "openai") && p.key);
+      if (!ttsProfs.length) {
         if (btnEl) { btnEl.textContent = "⚙️ Gemini/OpenAI Key"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2500); }
         return;
       }
       const clean = text.replace(/<[^>]+>/g, " ").replace(/[🔍⚔️🛡️🪜🎒🐕🗣️🗝️🏆🔥✨•🎲🔓💪👤🏃🐾😠❤️⭐🪙👁️👥]/g, "").replace(/\s+/g, " ").trim();
       if (!clean) return;
       if (btnEl) btnEl.textContent = "⏳";
-      try {
-        if (ttsProf.provider === "gemini") {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(ttsProf.key)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 520)}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } } })
-          });
-          const b64 = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-          if (b64) {
-            const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-            activeAudio = new Audio(URL.createObjectURL(new Blob([pcmToWav(pcm, 24000, 1, 16)], { type: "audio/wav" })));
-            activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
-            activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
+
+      const errs = [];
+      for (const ttsProf of ttsProfs) {
+        try {
+          if (ttsProf.provider === "gemini") {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(ttsProf.key)}`, {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 520)}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } } })
+            });
+            if (!res.ok) {
+              const eTxt = await res.text().catch(()=>"");
+              throw new Error(`Gemini HTTP ${res.status}: ${eTxt.slice(0,120)}`);
+            }
+            const b64 = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+            if (b64) {
+              const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+              activeAudio = new Audio(URL.createObjectURL(new Blob([pcmToWav(pcm, 24000, 1, 16)], { type: "audio/wav" })));
+              activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
+              await activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
+            }
+            throw new Error("Gemini: Keine Audiodaten");
+          } else if (ttsProf.provider === "openai") {
+            // Versucht zuerst das universelle tts-1, dann gpt-4o-mini-tts (mit sauberem audio/mpeg Blob!)
+            for (const oModel of ["tts-1", "gpt-4o-mini-tts"]) {
+              const res = await fetch("https://api.openai.com/v1/audio/speech", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Authorization": `Bearer ${ttsProf.key}` },
+                body: JSON.stringify({ model: oModel, voice: "onyx", response_format: "mp3", input: clean.slice(0, 520) })
+              });
+              if (res.ok) {
+                const ab = await res.arrayBuffer();
+                activeAudio = new Audio(URL.createObjectURL(new Blob([ab], { type: "audio/mpeg" })));
+                activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
+                await activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
+              }
+              const errBody = await res.text().catch(()=>"");
+              if (res.status === 401 || res.status === 429) {
+                throw new Error(`OpenAI HTTP ${res.status}: ${errBody.slice(0,140)}`);
+              }
+              errs.push(`OpenAI ${oModel} HTTP ${res.status}`);
+            }
           }
-        } else if (ttsProf.provider === "openai") {
-          const res = await fetch("https://api.openai.com/v1/audio/speech", {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${ttsProf.key}` },
-            body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: "onyx", input: clean.slice(0, 520) })
-          });
-          if (res.ok) {
-            activeAudio = new Audio(URL.createObjectURL(await res.blob()));
-            activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
-            activeAudio.play(); if (btnEl) btnEl.textContent = "🔈"; return;
-          }
+        } catch (e) {
+          errs.push(String(e.message || e));
         }
-      } catch {}
-      if (btnEl) { btnEl.textContent = "⚠️ TTS"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2000); }
+      }
+      if (btnEl) { btnEl.textContent = "⚠️ TTS"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2500); }
+      const detail = errs.join(" | ");
+      const quotaHint = /429|quota|billing/i.test(detail) ? "<br/>💡 <em>Hinweis: Ein ChatGPT-Plus-Abo enthält leider keine OpenAI-API-Credits — unter platform.openai.com muss separates API-Guthaben vorhanden sein.</em>" : "";
+      addChatMessage("narrator", "⚠️ TTS-Fehlerdiagnose", `Audio konnte nicht abgespielt werden:<br/><code class="text-[10px] text-rose-300">${detail.replace(/</g,'&lt;')}</code>${quotaHint}`, false, null, false);
     }
 
     function renderChatBubble(entry) {
