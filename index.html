@@ -52,11 +52,11 @@
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="px-1.5 py-0.5 rounded bg-sky-400/15 border border-sky-400/40 text-[10px] font-mono font-bold text-sky-400">EBENE 1 · TESTVERSION</span>
+              <span class="px-1.5 py-0.5 rounded bg-sky-400/15 border border-sky-400/40 text-[10px] font-mono font-bold text-sky-400" id="hdr-phase-badge">PROLOG · OBERFLÄCHE</span>
               <span id="hdr-bosses" class="text-[11px] font-mono text-amber-400">⚪💀×0 🟤💀×0</span>
-              <span id="hdr-loc" class="text-[11px] text-slate-300">📍 Safe Room #1-01</span>
+              <span id="hdr-loc" class="text-[11px] text-slate-300">🌍 Oberfläche</span>
             </div>
-            <h1 class="text-lg font-extrabold tracking-tight text-white">Christian <span class="text-xs font-normal text-slate-400">· Mensch &amp; Benni</span></h1>
+            <h1 id="hdr-name" class="text-lg font-extrabold tracking-tight text-white">Überlebender <span class="text-xs font-normal text-slate-400">· Prolog</span></h1>
           </div>
         </div>
         <div class="flex items-center gap-2 ml-auto">
@@ -134,8 +134,8 @@
             <button id="chat-send" class="game-btn px-3.5 py-2 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">Senden</button>
           </div>
           <div class="flex flex-wrap gap-1 text-[10px]">
-            <button data-qchat="Ich schaue mich genau im Raum um und frage den Guide nach Hinweisen." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">👀 Umsehen</button>
-            <button data-qchat="Ich rede kurz mit Benni und prüfe meine Ausrüstung." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">🐕 Benni</button>
+            <button data-qchat="Ich schaue mich genau an meinem Standort um und suche etwas Nützliches." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">👀 Umsehen</button>
+            <button data-qchat="Ich prüfe meinen Begleiter und meine Ausrüstung." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">🎒 Ausrüstung</button>
             <button data-qchat="Ich mache eine spektakuläre Aktion für die Zuschauer!" class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-amber-400 text-amber-300 cursor-pointer">🔥 Show-Moment</button>
           </div>
         </div>
@@ -229,10 +229,12 @@
 
   <script>
     // === STATE ===
+    let GAME_PHASE = "surface"; // "surface" -> "surface_ready" -> "floor1"
     const PLAYER = {
+      name: "Überlebender", role: "", companion: "", startPlace: "",
       lvl: 1, xp: 0, nextXp: 150, hp: 24, maxHp: 24, mp: 16, maxMp: 16,
       vtd: 13, rw: 2, atk: 6, gold: 15, potions: 2, boxes: 1, bronzeBosses: 0, silverBosses: 0,
-      bag: ["🔧 Improvisierte Brechstange (+6 | 1W6+2)", "🔫 Hand-Nagler Mk. I (+6 | 1W8+2)", "🧪 2× Kleiner Heiltrank (+12 HP)", "🔍 Analyse-Linse"]
+      bag: ["🔦 Taschenlampe", "📱 Smartphone (ohne Netz)", "🧪 2× Kleiner Heiltrank (+12 HP)", "🔍 Analyse-Linse (ab Ebene 1)"]
     };
     const VIEWER_TIERS = [
       { min: 25000, name: "🟣 Platin-Sponsor-Box" }, { min: 5000, name: "🟡 Gold-Sponsor-Box" },
@@ -292,15 +294,32 @@
       }
     }
 
-    async function speakText(text, btnEl) {
+    let activeAudio = null;
+    async function speakText(text, btnEl, presetAudioUrl = null) {
+      if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+      if (presetAudioUrl) {
+        if (btnEl) btnEl.textContent = "🔈";
+        activeAudio = new Audio(presetAudioUrl);
+        activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Hörbuch"; activeAudio = null; };
+        activeAudio.play().catch(() => { if (btnEl) btnEl.textContent = "🎧 Hörbuch"; });
+        return;
+      }
+
       const clean = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       if (!clean) return;
-      if (btnEl) btnEl.textContent = "⏳";
+      if (!GEMINI_KEY) {
+        if (btnEl) {
+          btnEl.textContent = "⚙️ Key nötig";
+          setTimeout(() => { btnEl.textContent = "🎧 TTS"; }, 2200);
+        }
+        return;
+      }
 
-      // Wenn Gemini API-Key gesetzt -> echte Gemini TTS Stimme (Algieba)!
-      if (GEMINI_KEY) {
+      if (btnEl) btnEl.textContent = "⏳";
+      const models = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
+      for (const model of models) {
         try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -317,24 +336,15 @@
             const pcm = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
             const wav = pcmToWav(pcm, 24000, 1, 16);
             const url = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
-            const audio = new Audio(url);
-            audio.onended = () => { if (btnEl) btnEl.textContent = "🔊"; };
-            audio.play();
+            activeAudio = new Audio(url);
+            activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 TTS"; activeAudio = null; };
+            activeAudio.play();
             if (btnEl) btnEl.textContent = "🔈";
             return;
           }
-        } catch (e) { console.warn("Gemini TTS fallback:", e); }
+        } catch (e) { console.warn("Gemini TTS retry:", model, e); }
       }
-
-      // Fallback: Browser-Sprachausgabe (Deutsch)
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(clean);
-        u.lang = "de-DE"; u.rate = 1.02;
-        u.onend = () => { if (btnEl) btnEl.textContent = "🔊"; };
-        window.speechSynthesis.speak(u);
-        if (btnEl) btnEl.textContent = "🔈";
-      } else if (btnEl) btnEl.textContent = "🔊";
+      if (btnEl) btnEl.textContent = "⚠️ TTS";
     }
 
     function pcmToWav(pcmBytes, sampleRate, channels, bitDepth) {
@@ -350,7 +360,7 @@
       return buf;
     }
 
-    function addChatMessage(role, speaker, htmlText, autoSpeak = false) {
+    function addChatMessage(role, speaker, htmlText, autoSpeak = false, presetAudioUrl = null) {
       const feed = document.getElementById("chat-feed");
       const wrap = document.createElement("div");
       const isUser = role === "user";
@@ -361,26 +371,93 @@
                 : "mr-4 p-2.5 rounded-xl bg-[#0d1523] border border-[#2b3c58] text-slate-200");
 
       const speakBtnId = "sp-" + Math.random().toString(36).slice(2, 8);
+      const audioBtnLabel = presetAudioUrl ? "🎧 Hörbuch" : (GEMINI_KEY ? "🎧 TTS" : "⚙️ TTS-Key");
+      const audioPlayerHtml = presetAudioUrl
+        ? `<div class="mt-2"><audio controls preload="metadata" src="${presetAudioUrl}" class="w-full h-8 rounded opacity-95"></audio></div>`
+        : "";
       wrap.innerHTML = `
         <div class="flex items-center justify-between gap-2 mb-1">
           <span class="text-[10px] font-mono font-bold uppercase ${isUser ? 'text-sky-300' : (isAi ? 'text-rose-400' : 'text-amber-400')}">${speaker}</span>
-          ${!isUser ? `<button id="${speakBtnId}" class="px-1.5 py-0.5 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 text-[10px] cursor-pointer" title="Vorlesen">🔊</button>` : ""}
+          ${!isUser && !presetAudioUrl ? `<button id="${speakBtnId}" class="px-1.5 py-0.5 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 text-[10px] cursor-pointer" title="Mit Gemini-Hörbuchstimme vorlesen">${audioBtnLabel}</button>` : ""}
         </div>
-        <div class="leading-relaxed space-y-1">${htmlText}</div>`;
+        <div class="leading-relaxed space-y-1">${htmlText}</div>${audioPlayerHtml}`;
       feed.appendChild(wrap);
       feed.scrollTop = feed.scrollHeight;
 
       const spBtn = document.getElementById(speakBtnId);
-      if (spBtn) spBtn.addEventListener("click", () => speakText(htmlText, spBtn));
-      if (!isUser && autoSpeak && AUTO_TTS) speakText(htmlText, spBtn);
+      if (spBtn) spBtn.addEventListener("click", () => speakText(htmlText, spBtn, presetAudioUrl));
+      if (!isUser && autoSpeak && AUTO_TTS && (presetAudioUrl || GEMINI_KEY)) speakText(htmlText, spBtn, presetAudioUrl);
 
       CHAT_HISTORY.push({ role: isUser ? "user" : "model", text: htmlText.replace(/<[^>]+>/g, " ").trim() });
+    }
+
+    async function startSurfaceStory(name, role, companion, place) {
+      PLAYER.name = name || "Christian";
+      PLAYER.role = role || "Alltags-Überlebender";
+      PLAYER.companion = companion || "";
+      PLAYER.startPlace = place || "Auf der Straße im Wohnviertel";
+      GAME_PHASE = "surface_ready";
+
+      // Passendes Start-Item je nach Ort
+      const pl = PLAYER.startPlace.toLowerCase();
+      let startItem = "🔧 Schwere Metallstange (+6 | 1W6+2)";
+      if (/garten|haus|garage|werkstatt|keller/.test(pl)) startItem = "🔨 Schwerer Hammer & Werkzeuggürtel (+6 | 1W6+3)";
+      else if (/supermarkt|laden|einkauf|markt/.test(pl)) startItem = "🔪 Küchenmesser & voller Rucksack (+6 | 1W6+2)";
+      else if (/park|wald|hund|feld/.test(pl)) startItem = "🔦 Schwere Metall-Taschenlampe & Leine (+6 | 1W6+2)";
+      else if (/auto|parkplatz|straße|bahnhof/.test(pl)) startItem = "🔧 Radkreuz / Brechstange aus dem Kofferraum (+6 | 1W6+3)";
+      PLAYER.bag.unshift(startItem);
+
+      document.getElementById("hdr-name").innerHTML = `${PLAYER.name} <span class="text-xs font-normal text-slate-400">· ${PLAYER.role}${PLAYER.companion ? ' &amp; ' + PLAYER.companion : ''}</span>`;
+      syncHeader();
+
+      addChatMessage("user", `🧑 ${PLAYER.name}`, `Ich bin <strong>${PLAYER.name}</strong> (${PLAYER.role}${PLAYER.companion ? ', bei mir: ' + PLAYER.companion : ''}). Mein Standort: <strong>${PLAYER.startPlace}</strong>.`);
+
+      let sceneHtml = "";
+      if (GEMINI_KEY) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Erzähle auf Deutsch (4-6 atmosphärische Sätze, Dungeon-Crawler-Carl-Stil, düster & packend) den Moment des Welt-Kollapses genau für diesen Spieler: Name "${PLAYER.name}", Beruf/Rolle "${PLAYER.role}", Begleiter "${PLAYER.companion || 'allein'}", Standort "${PLAYER.startPlace}". Alle Gebäude brechen in sich zusammen, Kälte bricht herein, und genau 15 Meter vor ihm öffnet sich im Boden die bläulich leuchtende Treppe in den Welt-Dungeon. Er schnappt noch "${startItem}". Ende offen mit der Entscheidung, ob er die Treppe hinabsteigt.` }] }]
+            })
+          });
+          const data = await res.json();
+          const t = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (t) sceneHtml = t.replace(/\n/g, "<br/>");
+        } catch {}
+      }
+      if (!sceneHtml) {
+        sceneHtml = `Eben noch war alles normal bei <strong>${PLAYER.startPlace}</strong> — dann zerreißt das blaue Flackern die Nacht. Binnen zwei Sekunden sacken alle Gebäude rund um <strong>${PLAYER.startPlace}</strong> lautlos in sich zusammen und verschwinden in einer Staubwolke. Eiskalte Luft fällt über das leere Feld herein.${PLAYER.companion ? ` <strong>${PLAYER.companion}</strong> drückt sich eng an dein Bein.` : ""} Aus Reflex greifst du nach dem Nächsten, was noch daliegt: <strong>${startItem}</strong>.<br/><br/>Fünfzehn Meter vor dir reißt der Boden auf. Eine breite, bläulich schimmernde Treppe führt steil hinab in die Wärme der Tiefe — während über dir die fremde Stimme dröhnt: <em>„Die Oberfläche wird unbewohnbar. Steigt hinab… oder erfriert.“</em>`;
+      }
+
+      addChatMessage("narrator", `🎙️ Erzähler · ${PLAYER.startPlace}`, sceneHtml + `<div class="mt-2.5"><button id="btn-descend-e1" class="game-btn px-3 py-1.5 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🪜 Die Treppe in Ebene 1 hinabsteigen</button></div>`, true);
+      document.getElementById("btn-descend-e1")?.addEventListener("click", descendToFloor1);
+    }
+
+    function descendToFloor1() {
+      if (GAME_PHASE === "floor1") return;
+      GAME_PHASE = "floor1";
+      document.getElementById("hdr-phase-badge").textContent = "EBENE 1 · HOHLBLOCK-LABYRINTH";
+      syncHeader();
+      renderMap("E1");
+      addChatMessage("system-ai", "🎺 SYSTEM-KI · WILLKOMMEN AUF EBENE 1!", `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir erstreckt sich ein riesiges graues Hohlblock-Labyrinth — und direkt vor dir leuchtet das grüne Schild von <strong>Safe Room #1-01</strong>.<br/><em>„Willkommen im Welt-Dungeon, ${PLAYER.name}! 72 Stunden bis zum Kollaps. Deine Chancen stehen miserabel — aber die ganze Galaxis schaut zu!“</em><br/><span class="text-amber-300">🗺️ Die interaktive Ebene-1-Karte ist jetzt freigeschaltet!</span>`, true, "assets/audio/descent_e1.wav");
     }
 
     async function handlePlayerChat(userText) {
       const txt = userText.trim();
       if (!txt) return;
-      addChatMessage("user", "🧑 Christian", txt);
+      if (GAME_PHASE === "surface") {
+        // Nutzer beantwortet die Einstiegsfrage direkt im Chat!
+        startSurfaceStory(txt.split(/[,.\-]/)[0].trim().slice(0, 24) || "Christian", "Überlebender", "", txt);
+        return;
+      }
+      if (GAME_PHASE === "surface_ready" && /treppe|runter|hinab|dungeon|geh/i.test(txt)) {
+        addChatMessage("user", `🧑 ${PLAYER.name}`, txt);
+        descendToFloor1();
+        return;
+      }
+      addChatMessage("user", `🧑 ${PLAYER.name}`, txt);
 
       const curNode = MAP_DATA.nodes.find(n => n.id === MAP_DATA.current);
 
@@ -449,7 +526,7 @@ Aktueller Stand: Christian (Lvl ${PLAYER.lvl}, HP ${PLAYER.hp}/${PLAYER.maxHp}, 
       const cur = MAP_DATA.nodes.find(n => n.id === MAP_DATA.current);
       document.getElementById("hdr-lvl-badge").textContent = `LVL ${PLAYER.lvl}`;
       document.getElementById("hdr-bosses").textContent = `⚪💀×${PLAYER.silverBosses} 🟤💀×${PLAYER.bronzeBosses}`;
-      document.getElementById("hdr-loc").textContent = `📍 ${cur ? cur.label : ''}`;
+      document.getElementById("hdr-loc").textContent = GAME_PHASE === "floor1" ? `📍 ${cur ? cur.label : ''}` : `🌍 ${PLAYER.startPlace || 'Oberfläche'}`;
       document.getElementById("hdr-gold").textContent = PLAYER.gold;
       document.getElementById("collapse-timer").textContent = formatTimer(MAP_DATA.remainingSec);
       document.getElementById("hdr-hp-text").textContent = `${PLAYER.hp} / ${PLAYER.maxHp}`;
@@ -667,7 +744,7 @@ Aktueller Stand: Christian (Lvl ${PLAYER.lvl}, HP ${PLAYER.hp}/${PLAYER.maxHp}, 
         ];
         if (!sel.boss) { const t = sel.id==="E2"?BOSSES[1]:(sel.id==="E3"?BOSSES[0]:BOSSES[Math.floor(Math.random()*BOSSES.length)]); sel.boss = { ...t, hp:t.maxHp, analyzed:false, bound:false }; }
         const b = sel.boss, st = { rd: 1, over: false, logs: [] };
-        addChatMessage("system-ai", "🎺 SYSTEM-KI · BOSS BATTLE!", `<strong>${b.name}</strong> (${b.rank})<br/><em>„${b.intro}“</em><br/>Die Stahltüren knallen zu, die Zeit friert für einen Herzschlag ein — dann läuft sie wieder an! (+${boost} Views)`, true);
+        addChatMessage("system-ai", "🎺 SYSTEM-KI · BOSS BATTLE!", `<strong>${b.name}</strong> (${b.rank})<br/><em>„${b.intro}“</em><br/>Die Stahltüren knallen zu, die Zeit friert für einen Herzschlag ein — dann läuft sie wieder an! (+${boost} Views)`, true, "assets/audio/boss_intro.wav");
 
         info.querySelector(".action-box")?.remove();
         const box = document.createElement("div");
@@ -827,9 +904,32 @@ Aktueller Stand: Christian (Lvl ${PLAYER.lvl}, HP ${PLAYER.hp}/${PLAYER.maxHp}, 
     window.addEventListener("pointermove", e => { if(!drag) return; const dx=e.clientX-sx, dy=e.clientY-sy; if(Math.hypot(dx,dy)>4) window._drag=true; const rc=svgEl.getBoundingClientRect(); CAM.cx=ocx-dx*((CAM.baseW/CAM.zoom)/rc.width); CAM.cy=ocy-dy*((CAM.baseH/CAM.zoom)/rc.height); applyCamera(); });
     window.addEventListener("pointerup", () => { drag=false; setTimeout(()=>{ window._drag=false; }, 30); });
 
-    // === BOOT ===
+    // === BOOT: START AN DER OBERFLÄCHE (PROLOG!) ===
     updateAiModeUI(); syncHeader(); updateViews(0); renderComic(); fitAll(); renderMap("E1");
-    addChatMessage("narrator", "🎙️ Erzähler · Ebene 1", `Kalte Neonröhren flackern über den grauen Hohlblock-Wänden von <strong>Safe Room #1-01</strong>. Die Welt da oben ist weg — nur du, dein treuer Hund <strong>Benni</strong> und ein Countdown von <strong>72 Stunden</strong>. Hinter der schweren Stahltür warten die <em>Pilz-Gärtnerei</em>, der <em>Kegelbahn-Korridor</em> und unerforschte Gänge.<br/><br/>Klicke 🔊 für die Erzähler-Stimme, tippe oder sprich (🎤) frei in den Chat — oder steuere deine Schritte auf der <strong>🗺️ Karte</strong>!<br/><strong>Was tust du?</strong>`);
+    addChatMessage(
+      "narrator",
+      "🎙️ PROLOG · DIE OBERFLÄCHE (HÖRBUCH)",
+      `Es ist ein ganz gewöhnlicher Abend — bis der Himmel plötzlich eisig blau flackert und die Gebäude um dich herum lautlos in sich zusammenstürzen. Direkt vor dir reißt der Boden auf und legt eine leuchtende Treppe in die Tiefe frei.<br/><br/><strong>Bevor deine Geschichte beginnt: Wer bist du — und wo genau bist du gerade?</strong>
+      <div id="prolog-form" class="mt-2.5 p-2.5 rounded-lg bg-[#090d14] border border-amber-400/50 space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <input id="p-name" type="text" placeholder="Dein Name (z. B. Christian)" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+          <input id="p-role" type="text" placeholder="Beruf / Alltag (z. B. Erzieher)" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        </div>
+        <input id="p-place" type="text" placeholder="Wo bist du gerade? (z. B. beim Gassi gehen im Park, auf dem Parkplatz...)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        <input id="p-comp" type="text" placeholder="Begleiter / Haustier? (optional, z. B. Hund Benni)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        <button id="btn-start-story" class="w-full game-btn py-1.5 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🌍 Geschichte an diesem Ort starten</button>
+      </div>`,
+      false,
+      "assets/audio/intro_surface.wav"
+    );
+    document.getElementById("btn-start-story")?.addEventListener("click", () => {
+      const nm = document.getElementById("p-name").value.trim();
+      const rl = document.getElementById("p-role").value.trim();
+      const pl = document.getElementById("p-place").value.trim();
+      const cp = document.getElementById("p-comp").value.trim();
+      document.getElementById("prolog-form")?.remove();
+      startSurfaceStory(nm || "Christian", rl || "Überlebender", cp, pl || "Auf einer nächtlichen Straße");
+    });
   </script>
 </body>
 </html>
