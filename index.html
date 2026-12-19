@@ -204,7 +204,7 @@
           <!-- ATTRIBUTE & FERTIGKEITEN (MIT LIVE-PUNKTEVERTEILUNG!) -->
           <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-[10px] uppercase tracking-wider text-sky-400 font-bold">🎲 Attribute &amp; 7 Kern-Fertigkeiten</span>
+              <span class="text-[10px] uppercase tracking-wider text-sky-400 font-bold">🎲 Attribute &amp; 16 Fertigkeiten (Steigern durch Anwendung!)</span>
               <span id="free-pts-text" class="text-[10px] font-mono text-amber-300 font-bold"></span>
             </div>
             <div id="attr-grid" class="grid grid-cols-5 gap-1.5 text-center font-mono text-[11px]"></div>
@@ -290,16 +290,25 @@
           realPlaces: [],
           lvl: 1, xp: 0, nextXp: 120, hp: 24, maxHp: 24, mp: 16, maxMp: 16,
           gold: 0, boxes: 0, bronzeBosses: 0, silverBosses: 0,
-          attrPts: 0, skillPts: 0,
+          attrPts: 0,
           attr: { STR: 3, GES: 3, KON: 3, INT: 3, CHA: 3 },
           skills: {
-            tier:    { name: "🐾 Tierführung", attr: "CHA", val: 2 },
-            reden:   { name: "🗣️ Überreden",   attr: "CHA", val: 2 },
-            drohen:  { name: "😠 Bedrohen",    attr: "STR", val: 2 },
-            schloss: { name: "🔓 Schlösser",   attr: "GES", val: 2 },
-            kraft:   { name: "💪 Aufbrechen",  attr: "STR", val: 2 },
-            schleich:{ name: "👤 Schleichen",  attr: "GES", val: 2 },
-            flucht:  { name: "🏃 Flucht/Lauf", attr: "KON", val: 2 }
+            fernkampf:  { name: "🔫 Fernkampf",     cat: "⚔️ Kampf",      attr: "GES", val: 2, prog: 0, next: 3 },
+            nahkampf:   { name: "⚔️ Nahkampf",      cat: "⚔️ Kampf",      attr: "STR", val: 2, prog: 0, next: 3 },
+            ausweichen: { name: "🛡️ Ausweichen",    cat: "⚔️ Kampf",      attr: "GES", val: 1, prog: 0, next: 3 },
+            schleich:   { name: "👤 Schleichen",    cat: "🏃 Körper",     attr: "GES", val: 1, prog: 0, next: 3 },
+            flucht:     { name: "🏃 Flucht/Lauf",   cat: "🏃 Körper",     attr: "KON", val: 1, prog: 0, next: 3 },
+            akrobatik:  { name: "🧗 Akrobatik",     cat: "🏃 Körper",     attr: "GES", val: 1, prog: 0, next: 3 },
+            kraft:      { name: "💪 Aufbrechen",    cat: "🏃 Körper",     attr: "STR", val: 1, prog: 0, next: 3 },
+            reden:      { name: "🗣️ Überreden",     cat: "🗣️ Soziales",   attr: "CHA", val: 1, prog: 0, next: 3 },
+            drohen:     { name: "😠 Einschüchtern", cat: "🗣️ Soziales",   attr: "STR", val: 1, prog: 0, next: 3 },
+            menschen:   { name: "🤝 Menschenkennt.",cat: "🗣️ Soziales",   attr: "INT", val: 1, prog: 0, next: 3 },
+            tier:       { name: "🐾 Tierführung",   cat: "🗣️ Soziales",   attr: "CHA", val: 1, prog: 0, next: 3 },
+            wahrnehmung:{ name: "🔍 Wahrnehmung",   cat: "🧠 Überleben",  attr: "INT", val: 1, prog: 0, next: 3 },
+            schloss:    { name: "🔓 Schlösser",     cat: "🧠 Überleben",  attr: "GES", val: 1, prog: 0, next: 3 },
+            heilkunde:  { name: "🩹 Erste Hilfe",   cat: "🧠 Überleben",  attr: "INT", val: 1, prog: 0, next: 3 },
+            handwerk:   { name: "🔧 Handwerk",      cat: "🧠 Überleben",  attr: "INT", val: 1, prog: 0, next: 3 },
+            ueberleben: { name: "🌿 Überleben",     cat: "🧠 Überleben",  attr: "KON", val: 1, prog: 0, next: 3 }
           },
           equip: {
             weapon: { name: "Fäuste / Alltagsgriff", slot: "weapon", atk: 0, desc: "Kein Bonus" },
@@ -367,7 +376,11 @@
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return false;
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.player && parsed.surfaceMap && parsed.floor1Map) { STATE = parsed; return true; }
+        if (parsed && parsed.player && parsed.surfaceMap && parsed.floor1Map) {
+          const def = createInitialState().player.skills;
+          parsed.player.skills = { ...def, ...(parsed.player.skills || {}) };
+          STATE = parsed; return true;
+        }
       } catch {}
       return false;
     }
@@ -376,10 +389,12 @@
     function calcStats() {
       const p = STATE.player, eq = p.equip;
       const compBonus = p.companion ? 1 : 0;
-      const atk = Math.max(p.attr.STR, p.attr.GES) + 2 + (p.lvl - 1) + (eq.weapon?.atk || 0) + (eq.acc?.atk || 0) + compBonus;
+      const fk = p.attr.GES + (p.skills.fernkampf?.val || 1);
+      const nk = p.attr.STR + (p.skills.nahkampf?.val || 1);
+      const atk = Math.max(fk, nk) + (eq.weapon?.atk || 0) + (eq.acc?.atk || 0) + compBonus;
       const rw  = (eq.armor?.rw || 0) + (eq.acc?.rw || 0);
-      const vtd = 10 + p.attr.GES + Math.floor(p.lvl / 2) + (eq.armor?.vtd || 0) + (eq.acc?.vtd || 0);
-      return { atk, rw, vtd };
+      const vtd = 10 + p.attr.GES + (p.skills.ausweichen?.val || 0) + (eq.armor?.vtd || 0) + (eq.acc?.vtd || 0);
+      return { atk, rw, vtd, fk: fk + (eq.weapon?.atk || 0) + compBonus, nk: nk + (eq.weapon?.atk || 0) + compBonus };
     }
 
     function activeMap() { return STATE.phase === "floor1" ? STATE.floor1Map : STATE.surfaceMap; }
@@ -393,11 +408,27 @@
     function formatTimer(sec) { const s=Math.max(0,sec), h=Math.floor(s/3600), m=Math.floor((s%3600)/60), r=s%60; return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`; }
     function parseMin(t) { const m=String(t).match(/\d+/); return m?parseInt(m[0],10):5; }
 
+    function practiceSkill(skillKey, amount = 1) {
+      const sk = STATE.player.skills[skillKey];
+      if (!sk) return "";
+      sk.prog = (sk.prog || 0) + amount;
+      let upMsg = "";
+      if (sk.prog >= (sk.next || 3)) {
+        sk.prog -= (sk.next || 3);
+        sk.val++;
+        sk.next = Math.min(12, Math.round((sk.next || 3) * 1.4) + 1);
+        upMsg = ` <span class="text-amber-300 font-bold">📈 ${sk.name} → Stufe ${sk.val}!</span>`;
+      }
+      return upMsg;
+    }
+
     function rollSkillCheck(skillKey, mw) {
       const p = STATE.player, sk = p.skills[skillKey];
       const w1 = d(10), w2 = d(10), bonus = p.attr[sk.attr] + sk.val, total = w1 + w2 + bonus;
       const eg = Math.floor((total - mw) / 3), crit = (w1+w2 >= 19), fumble = (w1+w2 <= 3), ok = (total >= mw && !fumble) || crit;
-      return { sk, total, mw, eg, ok, crit, fumble, badge: `🎲 ${sk.name} (${w1}+${w2}+${bonus} = <strong>${total}</strong> vs. MW ${mw} → ${ok?`<span class="text-emerald-400 font-bold">✅ Erfolg${eg>0?' (+'+eg+' EG)':''}</span>`:`<span class="text-rose-400 font-bold">❌ Misslungen${fumble?' (PATZER!)':''}</span>`})` };
+      const upMsg = practiceSkill(skillKey, crit ? 2 : 1);
+      syncAll();
+      return { sk, total, mw, eg, ok, crit, fumble, badge: `🎲 ${sk.name} (${w1}+${w2}+${bonus} = <strong>${total}</strong> vs. MW ${mw} → ${ok?`<span class="text-emerald-400 font-bold">✅ Erfolg${eg>0?' (+'+eg+' EG)':''}</span>`:`<span class="text-rose-400 font-bold">❌ Misslungen${fumble?' (PATZER!)':''}</span>`})${upMsg}` };
     }
 
     function addXp(amount) {
@@ -405,7 +436,7 @@
       while (p.xp >= p.nextXp) {
         p.xp -= p.nextXp; p.lvl++; p.nextXp = Math.round(p.nextXp * 1.45);
         p.maxHp += 5; p.hp = p.maxHp; p.maxMp += 3; p.mp = p.maxMp;
-        p.attrPts += 1; p.skillPts += 2; lu = true;
+        p.attrPts += 1; lu = true;
       }
       syncAll(); return lu;
     }
@@ -697,17 +728,41 @@
       if (role !== "user" && autoSpeak && AUTO_TTS) speakText(html, spBtn, presetAudioUrl);
     }
 
-    // === COMIC & UI SYNC ===
-    const PANEL_SHAPES = ["panel-wide", "panel-tall", "panel-mid panel-skew", "panel-half", "panel-half", "panel-wide"];
-    function addComicPanel(img, cap, left, right, isAi = false) { STATE.comicPanels.push({ img, cap, left, right, isAi }); renderComic(); saveState(); }
+    // === GRAPHIC NOVEL: TAGES-SEITEN-PRINZIP (MAX 2 SEITEN/TAG, 4 PANELS/SEITE, RUHIGE TAGE ZUSAMMENGEFASST) ===
+    const PANEL_SHAPES = ["panel-wide", "panel-tall", "panel-mid panel-skew", "panel-wide"];
+    let activeComicPage = 0;
+    function getCurrentGameDay() {
+      if (STATE.phase !== "floor1") return 1;
+      const elapsedH = Math.max(0, 72 - STATE.floor1Map.remainingSec / 3600);
+      return 1 + Math.floor(elapsedH / 24);
+    }
+    function addComicPanel(img, cap, left, right, isAi = false) {
+      const day = getCurrentGameDay();
+      const sameDayCount = STATE.comicPanels.filter(p => (p.day || 1) === day).length;
+      if (sameDayCount >= 8) return; // Max. 2 Seiten (= 8 Panels) pro Ingame-Tag!
+      STATE.comicPanels.push({ img, cap, left, right, isAi, day });
+      activeComicPage = Math.floor((STATE.comicPanels.length - 1) / 4);
+      renderComic(); saveState();
+    }
     function renderComic() {
       document.getElementById("comic-count").textContent = STATE.comicPanels.length;
       const grid = document.getElementById("comic-grid");
       if (!STATE.comicPanels.length) {
-        grid.innerHTML = `<div class="text-center py-8 rounded-lg bg-[#0b101b] border border-[#283852] text-slate-400 space-y-1.5"><div class="text-3xl opacity-50">📖</div><div class="font-semibold text-slate-300">Deine Graphic Novel ist noch leer.</div><div class="text-[11px] max-w-sm mx-auto">Sie füllt sich automatisch bei Schlüsselmomenten deiner Geschichte.</div></div>`;
+        grid.innerHTML = `<div class="text-center py-8 rounded-lg bg-[#0b101b] border border-[#283852] text-slate-400 space-y-1.5"><div class="text-3xl opacity-50">📖</div><div class="font-semibold text-slate-300">Deine Graphic Novel ist noch leer.</div><div class="text-[11px] max-w-sm mx-auto">Jede Seite fasst ~1 Tag zusammen (max. 2 Seiten/Tag; ruhige Tage werden zusammengefasst).</div></div>`;
         return;
       }
-      grid.innerHTML = `<div class="comic-page">` + STATE.comicPanels.map((p, idx) => `<div class="comic-frame ${PANEL_SHAPES[idx%PANEL_SHAPES.length]}"><img src="${p.img}" onerror="this.onerror=null;this.src='assets/hauptwache_prolog.jpg'" alt="${p.cap}" class="w-full h-full object-cover object-top"/><span class="comic-caption px-1.5 py-0.5 rounded-sm absolute top-1.5 left-1.5">${p.cap}</span>${p.left?`<div class="comic-bubble absolute bottom-1.5 left-1.5">${p.left}</div>`:""}${p.right?`<div class="${p.isAi?'comic-ai-box':'comic-bubble'} absolute bottom-1.5 right-1.5">${p.right}</div>`:""}</div>`).join("") + `</div>`;
+      const totalPages = Math.ceil(STATE.comicPanels.length / 4);
+      if (activeComicPage >= totalPages) activeComicPage = totalPages - 1;
+      const pagePanels = STATE.comicPanels.slice(activeComicPage * 4, activeComicPage * 4 + 4);
+      const days = [...new Set(pagePanels.map(p => p.day || 1))].sort((a,b)=>a-b);
+      const dayLabel = days.length > 1 ? `Tag ${days[0]}–${days[days.length-1]}` : `Tag ${days[0]}`;
+
+      const navHtml = totalPages > 1
+        ? `<div class="flex items-center justify-between mb-2 text-[10px] font-mono"><span class="text-amber-300 font-bold">Seite #${String(activeComicPage+1).padStart(2,'0')} · ${dayLabel}</span><div class="flex gap-1">${Array.from({length:totalPages},(_,i)=>`<button data-cpg="${i}" class="px-2 py-0.5 rounded ${i===activeComicPage?'bg-amber-400 text-[#071320] font-bold':'bg-[#131d2e] text-slate-300 border border-[#2b3c58]'} cursor-pointer">#${i+1}</button>`).join("")}</div></div>`
+        : `<div class="mb-2 text-[10px] font-mono text-amber-300 font-bold">Seite #01 · ${dayLabel} (max. 2 Seiten/Tag)</div>`;
+
+      grid.innerHTML = navHtml + `<div class="comic-page">` + pagePanels.map((p, idx) => `<div class="comic-frame ${PANEL_SHAPES[idx%PANEL_SHAPES.length]}"><img src="${p.img}" onerror="this.onerror=null;this.src='assets/hauptwache_prolog.jpg'" alt="${p.cap}" class="w-full h-full object-cover object-top"/><span class="comic-caption px-1.5 py-0.5 rounded-sm absolute top-1.5 left-1.5">${p.cap}</span>${p.left?`<div class="comic-bubble absolute bottom-1.5 left-1.5">${p.left}</div>`:""}${p.right?`<div class="${p.isAi?'comic-ai-box':'comic-bubble'} absolute bottom-1.5 right-1.5">${p.right}</div>`:""}</div>`).join("") + `</div>`;
+      grid.querySelectorAll("[data-cpg]").forEach(b => b.addEventListener("click", () => { activeComicPage = parseInt(b.getAttribute("data-cpg"), 10); renderComic(); }));
     }
 
     function updateAiModeUI() {
@@ -774,11 +829,10 @@
           <div class="text-[10px] text-sky-300">${s.item ? s.item.desc : 'Im Rucksack anlegen'}</div>
         </div>`).join("");
 
-      // LEVEL-UP PUNKTEVERTEILUNG (ATTRIBUTE & FERTIGKEITEN!)
-      const totalPts = p.attrPts + p.skillPts;
+      // ATTRIBUTE (PUNKTE BEIM LEVEL-UP) & 16 FERTIGKEITEN (STEIGERN DURCH ANWENDUNG!)
       const badge = document.getElementById("pts-badge");
-      if (totalPts > 0) { badge.textContent = `+${totalPts}`; badge.classList.remove("hidden"); } else badge.classList.add("hidden");
-      document.getElementById("free-pts-text").textContent = totalPts > 0 ? `🎉 Frei: ${p.attrPts} Attribut · ${p.skillPts} Fertigkeit` : "Steige im Level auf für neue Punkte";
+      if (p.attrPts > 0) { badge.textContent = `+${p.attrPts}`; badge.classList.remove("hidden"); } else badge.classList.add("hidden");
+      document.getElementById("free-pts-text").textContent = p.attrPts > 0 ? `🎉 +${p.attrPts} Attributpunkt frei!` : "Fertigkeiten steigen automatisch durch Anwendung!";
 
       document.getElementById("attr-grid").innerHTML = Object.entries(p.attr).map(([k,v]) => `
         <div class="p-1.5 rounded bg-[#121a28] border ${p.attrPts>0?'border-amber-400/70':'border-[#24334b]'}">
@@ -786,19 +840,24 @@
           <div class="font-bold text-white">${v}</div>
           ${p.attrPts > 0 ? `<button data-up-attr="${k}" class="mt-1 w-full rounded bg-amber-400 text-[#071320] font-extrabold text-[10px] cursor-pointer">+1</button>` : ''}
         </div>`).join("");
-      document.getElementById("skill-grid").innerHTML = Object.entries(p.skills).map(([k,s]) => `
-        <div class="p-1.5 rounded bg-[#121a28] border ${p.skillPts>0?'border-sky-400/60':'border-[#24334b]'} flex items-center justify-between gap-1">
-          <span>${s.name}</span>
-          <span class="flex items-center gap-1"><strong class="font-mono text-sky-400">+${p.attr[s.attr]+s.val}</strong>${p.skillPts>0?`<button data-up-skill="${k}" class="px-1.5 rounded bg-sky-400 text-[#071320] font-extrabold text-[10px] cursor-pointer">+</button>`:''}</span>
-        </div>`).join("");
+
+      const cats = [...new Set(Object.values(p.skills).map(s => s.cat || "🎲 Fertigkeiten"))];
+      const sg = document.getElementById("skill-grid");
+      sg.className = "space-y-2 text-[11px]";
+      sg.innerHTML = cats.map(cat => {
+        const items = Object.values(p.skills).filter(s => (s.cat || "🎲 Fertigkeiten") === cat);
+        return `<div class="space-y-1"><div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">${cat}</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">${items.map(s => {
+          const pct = Math.min(100, Math.round(((s.prog || 0) / (s.next || 3)) * 100));
+          return `<div class="p-1.5 rounded bg-[#121a28] border border-[#24334b] space-y-1">
+            <div class="flex items-center justify-between gap-1"><span class="truncate">${s.name}</span><strong class="font-mono text-sky-400">+${p.attr[s.attr]+s.val}</strong></div>
+            <div class="flex items-center gap-1.5"><div class="flex-1 h-1 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:${pct}%"></div></div><span class="text-[8px] font-mono text-slate-400">${s.prog||0}/${s.next||3}</span></div>
+          </div>`;
+        }).join("")}</div></div>`;
+      }).join("");
 
       document.querySelectorAll("[data-up-attr]").forEach(b => b.addEventListener("click", () => {
         const k = b.getAttribute("data-up-attr");
         if (p.attrPts > 0) { p.attr[k]++; p.attrPts--; if (k==="KON") { p.maxHp += 4; p.hp += 4; } syncAll(); }
-      }));
-      document.querySelectorAll("[data-up-skill]").forEach(b => b.addEventListener("click", () => {
-        const k = b.getAttribute("data-up-skill");
-        if (p.skillPts > 0) { p.skills[k].val++; p.skillPts--; syncAll(); }
       }));
 
       // KLICKBARES INVENTAR (ANLEGEN / HEILEN!)
@@ -821,9 +880,10 @@
       document.querySelectorAll("[data-use]").forEach(b => b.addEventListener("click", () => {
         const idx = parseInt(b.getAttribute("data-use"), 10), item = p.bag.splice(idx, 1)[0];
         if (!item) return;
-        const h = item.heal || 12; p.hp = Math.min(p.maxHp, p.hp + h);
+        const h = (item.heal || 12) + Math.floor((p.skills.heilkunde?.val || 0) / 2); p.hp = Math.min(p.maxHp, p.hp + h);
+        const up = practiceSkill("heilkunde", 1);
         syncAll();
-        addChatMessage("narrator", "🧪 Geheilt", `Du nutzt <strong>${item.name}</strong> → <strong>+${h} HP</strong> (${p.hp}/${p.maxHp}).`);
+        addChatMessage("narrator", "🧪 Geheilt", `Du nutzt <strong>${item.name}</strong> → <strong>+${h} HP</strong> (${p.hp}/${p.maxHp}).${up}`);
       }));
 
       document.getElementById("rel-list").innerHTML = STATE.relations.length
@@ -927,7 +987,8 @@
       const matchedOsm = p.realPlaces.find(x => low.includes(x.name.toLowerCase().slice(0, Math.min(6, x.name.length))));
       let rep = "";
       if (/umseh|schau|such|blick|besonder/.test(low)) {
-        rep = `<strong>🔍 Genau umgesehen bei „${curNode.label}“:</strong><br/>• ${curNode.desc}${p.realPlaces.length && STATE.phase!=="floor1" ? `<br/>• Du erkennst die Trümmer von <em>${p.realPlaces.slice(0,3).map(x=>x.name).join(", ")}</em>.` : ""}<br/><span class="text-slate-400">Was tust du?</span>`;
+        const up = practiceSkill("wahrnehmung", 1); syncAll();
+        rep = `<strong>🔍 Genau umgesehen bei „${curNode.label}“:</strong>${up}<br/>• ${curNode.desc}${p.realPlaces.length && STATE.phase!=="floor1" ? `<br/>• Du erkennst die Trümmer von <em>${p.realPlaces.slice(0,3).map(x=>x.name).join(", ")}</em>.` : ""}<br/><span class="text-slate-400">Was tust du?</span>`;
       } else if (matchedOsm || /mcdonald|burger|imbiss|restaurant|bäcker|café|supermarkt|rewe|aldi|lidl|apotheke|drogerie|kiosk/.test(low)) {
         const pn = matchedOsm ? matchedOsm.name : "dem eingestürzten Laden";
         if (/apotheke|drogerie/.test(low)) { addItem({ name:`💊 Verband aus ${pn}`, slot:"consumable", heal:14, desc:"Heilt +14 HP" }); rep = `In den Regalen von <strong>${pn}</strong> findest du ein intaktes <strong>Verbandspaket (+14 HP)</strong>!`; }
@@ -1211,9 +1272,9 @@
           if (k==="flee") pm="🚫 Boss-Türen sind verriegelt!";
           else if (k==="analyze"){ b.analyzed=true; pm="🔍 Schwachstelle aufgedeckt!"; updateViews(15); }
           else if (k==="spell"){ if(STATE.player.mp>=8){ STATE.player.mp-=8; b.bound=true; const dm=d(6)+3; b.hp=Math.max(0,b.hp-dm); pm=`🌿 Gefesselt & ${dm} Schaden!`; } else pm="⚠️ Zu wenig MP!"; }
-          else if (k==="risky"){ ro=true; const r=d(10)+d(10)+s.atk-2; if(r>=b.vtd){ const dm=d(8)+d(6)+6-b.rw; b.hp=Math.max(0,b.hp-dm); updateViews(55); pm=`⚡ <strong>Riskant (${r}) ✅:</strong> ${dm} Schaden (+55 Views)!`; } else pm=`⚡ Riskant (${r}) ❌!`; }
-          else if (k==="free"){ const hw=b.keys.some(w=>(txt||"").toLowerCase().includes(w)); const dm=d(6)+d(6)+(hw?10:4); b.hp=Math.max(0,b.hp-dm); const vg=hw?95:45; updateViews(vg); pm=`✨ Stunt „${txt}“: <strong>${dm} Schaden</strong>${hw?' 🎯 SCHWACHSTELLE!':''} (+${vg} Views)!`; }
-          else { const r=d(10)+d(10)+s.atk; if(r>=b.vtd){ const dm=Math.max(2,d(8)+4-b.rw); b.hp=Math.max(0,b.hp-dm); pm=`⚔️ Treffer (${r}): ${dm} Schaden!`; } else pm=`❌ Verfehlt (${r})!`; }
+          else if (k==="risky"){ ro=true; const r=d(10)+d(10)+s.atk-2; const up=practiceSkill("nahkampf",1); if(r>=b.vtd){ const dm=d(8)+d(6)+6-b.rw; b.hp=Math.max(0,b.hp-dm); updateViews(55); pm=`⚡ <strong>Riskant (${r}) ✅:</strong> ${dm} Schaden (+55 Views)!${up}`; } else pm=`⚡ Riskant (${r}) ❌!${up}`; }
+          else if (k==="free"){ const hw=b.keys.some(w=>(txt||"").toLowerCase().includes(w)); const dm=d(6)+d(6)+(hw?10:4); b.hp=Math.max(0,b.hp-dm); const vg=hw?95:45; updateViews(vg); const up=practiceSkill("akrobatik",1); pm=`✨ Stunt „${txt}“: <strong>${dm} Schaden</strong>${hw?' 🎯 SCHWACHSTELLE!':''} (+${vg} Views)!${up}`; }
+          else { const isShoot=(k==="shoot"), bonus=isShoot?s.fk:s.nk, r=d(10)+d(10)+bonus, up=practiceSkill(isShoot?"fernkampf":"nahkampf",1); if(r>=b.vtd){ const dm=Math.max(2,d(8)+4-b.rw); b.hp=Math.max(0,b.hp-dm); pm=`${isShoot?'🔫':'⚔️'} Treffer (${r}): ${dm} Schaden!${up}`; } else pm=`❌ Verfehlt (${r})!${up}`; }
           if (b.hp<=0) {
             st.over=true; STATE.player.gold+=30; STATE.player.boxes++; STATE.player.bronzeBosses++; const lu=addXp(140); updateViews(130);
             sel.grind=false; sel.type="clear"; sel.desc=`✓ Boss (${b.name}) besiegt!`;
@@ -1225,7 +1286,7 @@
             box.querySelector("#b-fin").addEventListener("click", () => renderMap(sel.id)); rb(); return;
           }
           const pv = s.vtd-(ro?2:0);
-          let bm = b.bound ? (b.bound=false, "🌿 Gefesselt!") : (d(10)+d(10)+b.atk >= pv ? (STATE.player.hp=Math.max(1,STATE.player.hp-Math.max(1,6-s.rw)), "💥 Boss trifft!") : "💨 Ausgewichen!");
+          let bm = b.bound ? (b.bound=false, "🌿 Gefesselt!") : (d(10)+d(10)+b.atk >= pv ? (STATE.player.hp=Math.max(1,STATE.player.hp-Math.max(1,6-s.rw)), "💥 Boss trifft!") : ("💨 Ausgewichen!" + practiceSkill("ausweichen",1)));
           st.logs.push(`<strong>R${st.rd++}:</strong> ${pm} · ${bm}`); syncAll(); rb();
         };
         box.querySelector("#b-deck").innerHTML = BASE_ACTIONS.map(a=>`<button data-k="${a.kind}" class="game-btn px-1.5 py-1 rounded bg-[#090d14] border border-[#283852] text-[10px] cursor-pointer">${a.icon} ${a.label}</button>`).join("");
