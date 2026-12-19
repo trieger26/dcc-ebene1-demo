@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dungeon Crawler – Prolog &amp; Ebene 1</title>
+  <title>Dungeon Crawler – Prolog &amp; Ebene 1 (Splittermond-Proben)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -31,26 +31,12 @@
     .game-btn { transition: transform 0.1s ease, box-shadow 0.15s ease; box-shadow: 0 2px 0 rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08); }
     .game-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(56,189,248,0.2), 0 2px 0 rgba(0,0,0,0.5); }
     .game-btn:active { transform: translateY(1px); }
-    /* Abwechslungsreiche echte Comic-Seiten-Panels */
-    .comic-page {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 8px;
-      background: #f1f5f9;
-      padding: 8px;
-      border-radius: 6px;
-      border: 3px solid #04060a;
-    }
-    .comic-frame {
-      background: #0b0f17;
-      border: 3px solid #04060a;
-      position: relative;
-      overflow: hidden;
-    }
-    .panel-wide { grid-column: span 6; min-height: 195px; }
-    .panel-tall { grid-column: span 2; min-height: 210px; }
-    .panel-mid  { grid-column: span 4; min-height: 210px; }
-    .panel-half { grid-column: span 3; min-height: 175px; }
+    .comic-page { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; background: #f1f5f9; padding: 8px; border-radius: 6px; border: 3px solid #04060a; }
+    .comic-frame { background: #0b0f17; border: 3px solid #04060a; position: relative; overflow: hidden; }
+    .panel-wide { grid-column: span 6; min-height: 205px; }
+    .panel-tall { grid-column: span 2; min-height: 215px; }
+    .panel-mid  { grid-column: span 4; min-height: 215px; }
+    .panel-half { grid-column: span 3; min-height: 180px; }
     .panel-skew { transform: skewX(-2deg); }
     .panel-skew > img, .panel-skew > span, .panel-skew > div { transform: skewX(2deg); }
     .comic-caption { background: #fef08a; color: #111827; border: 1.5px solid #090d14; font-weight: 800; font-size: 9.5px; line-height: 1.2; box-shadow: 2px 2px 0 #090d14; }
@@ -118,7 +104,7 @@
     <!-- SPLIT SCREEN -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
-      <!-- LEFT: STORY CHAT & HYBRID VOICE NARRATOR -->
+      <!-- LEFT: STORY CHAT & HYBRID NARRATOR -->
       <section id="story-pane" class="lg:col-span-5 game-panel rounded-xl p-3.5 flex flex-col h-[72vh] lg:h-[75vh] space-y-2.5">
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#24334b]">
           <div>
@@ -132,10 +118,9 @@
         </div>
 
         <div id="ai-settings-box" class="hidden p-2.5 rounded-lg bg-[#090d14] border border-sky-400/50 space-y-2 text-[11px]">
-          <div class="font-bold text-sky-300">🎙️ Hybrid-Vertonung &amp; Optionaler Gemini-SL</div>
+          <div class="font-bold text-sky-300">🤖 Optionaler Gemini-Key (Echte KI-Comic-Panels + Live-SL)</div>
           <div class="text-slate-400 text-[10px] leading-snug">
-            <strong>Standard (100 % kostenlos, ohne Key):</strong> Schlüsselszenen als fertige Hörbuch-Clips + freie Texte über lokales <strong>Piper Neural TTS (<code>de_DE-thorsten-high</code>)</strong> direkt im Browser (einmaliger ~50 MB Cache-Download beim ersten Klick).<br/>
-            <strong>Optional mit Gemini-Key:</strong> Vollkommen freier KI-Spielleiter + Gemini TTS.
+            Mit deinem lokalen Gemini-API-Key (bleibt nur in <code>localStorage</code>) zeichnet <strong>Gemini Image</strong> echte Comic-Panels mit deinem Foto als Charakter-Vorlage mitten an deinem echten Standort (z. B. Frankfurter Hauptwache) + freier Live-Spielleiter! Ohne Key laufen Hybrid-Audio (Piper DE) &amp; Spielregeln trotzdem komplett.
           </div>
           <div class="flex gap-1.5">
             <input id="gemini-key-inp" type="password" placeholder="AIza... (optional)" class="flex-1 px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]" />
@@ -164,7 +149,7 @@
         <nav class="flex flex-wrap gap-1.5 text-xs">
           <button data-tab="map" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-bold bg-gradient-to-b from-sky-400 to-sky-500 text-[#071320] border border-sky-300 cursor-pointer">🗺️ Karte</button>
           <button data-tab="comic" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer">📖 Graphic Novel (<span id="comic-count">0</span>)</button>
-          <button data-tab="bag" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer">🎒 Beutel &amp; Kontakte</button>
+          <button data-tab="bag" class="tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer">🎲 Werte, Beutel &amp; Kontakte</button>
           <button id="tab-guide-btn" data-tab="guide" class="hidden tab-btn game-btn px-3 py-1.5 rounded-lg font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/60 cursor-pointer">🎓 Safe-Room Guide</button>
         </nav>
 
@@ -186,18 +171,25 @@
           <div id="map-info" class="p-2.5 rounded-lg bg-[#0b101b] border border-[#283852] text-xs space-y-2"></div>
         </section>
 
-        <!-- TAB 2: GRAPHIC NOVEL (ASYMMETRIC COMIC PAGE!) -->
+        <!-- TAB 2: GRAPHIC NOVEL -->
         <section data-section="comic" class="game-panel rounded-xl p-4 space-y-3 text-xs" style="display:none">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-extrabold text-white">📖 GRAPHIC NOVEL · DEINE COMIC-SEITE</h2>
-            <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 font-mono text-[10px] text-amber-400">Echte Panel-Formen</span>
+            <span class="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 font-mono text-[10px] text-amber-400">Highlight-Show</span>
           </div>
           <div id="comic-grid"></div>
         </section>
 
-        <!-- TAB 3: BAG & CONTACTS -->
+        <!-- TAB 3: SPLITTERMOND SKILLS, BAG & CONTACTS -->
         <section data-section="bag" class="game-panel rounded-xl p-4 space-y-3 text-xs" style="display:none">
-          <h2 class="text-sm font-extrabold text-white">🎒 Beutel, Kontakte &amp; Zuschauer</h2>
+          <h2 class="text-sm font-extrabold text-white">🎲 Fertigkeiten (Splittermond-Proben), Beutel &amp; Kontakte</h2>
+
+          <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-2">
+            <div class="text-[10px] uppercase tracking-wider text-sky-400 font-bold">Attribute &amp; Fertigkeitsproben (2W10 + Attribut + Fertigkeit vs. MW)</div>
+            <div id="attr-grid" class="grid grid-cols-5 gap-1.5 text-center font-mono text-[11px]"></div>
+            <div id="skill-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]"></div>
+          </div>
+
           <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
             <div class="flex items-center justify-between">
               <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">👁️ Zuschauer &amp; Box-Qualität</span>
@@ -221,11 +213,11 @@
               <strong class="text-white">🎁 Lootboxen (<span id="box-count">0</span>)</strong>
               <button id="btn-open-box" class="game-btn px-2.5 py-1 rounded bg-amber-400 text-[#111827] font-bold text-[10px] cursor-pointer">🎁 Box öffnen</button>
             </div>
-            <div id="box-result" class="text-[11px] text-slate-400">Lootboxen gibt es ab Ebene 1.</div>
+            <div id="box-result" class="text-[11px] text-slate-400">Lootboxen gibt es erst ab Ebene 1.</div>
           </div>
 
           <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
-            <strong class="text-white">📦 Inventar &amp; Aussehen</strong>
+            <strong class="text-white">📦 Inventar</strong>
             <div id="look-summary" class="text-[11px] text-sky-300 italic"></div>
             <ul id="bag-list" class="space-y-1 text-slate-300"></ul>
           </div>
@@ -238,11 +230,11 @@
             <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 font-mono text-[10px] text-emerald-400">Nur in Safe Rooms</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-            <button data-q="combat" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">⚔️ Kampf &amp; 2W10</button>
-            <button data-q="wounds" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">🩸 Wundstufen</button>
-            <button data-q="map" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">🗺️ Karte &amp; Geheimnisse</button>
+            <button data-q="checks" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">🎲 Fertigkeitsproben</button>
+            <button data-q="combat" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">⚔️ Kampf &amp; Flucht</button>
+            <button data-q="locks" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">🔓 Schlösser &amp; Türen</button>
             <button data-q="views" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">👁️ Zuschauer &amp; Boxen</button>
-            <button data-q="stunts" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">✨ Riskante Angriffe</button>
+            <button data-q="stunts" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">⚡ Riskante Angriffe</button>
             <button data-q="stasis" class="guide-q game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-left font-semibold cursor-pointer">⏳ Treppe &amp; Stasis</button>
           </div>
           <div id="guide-answer" class="p-3 rounded-lg bg-[#0d1523] border border-sky-400/40 text-slate-200 leading-relaxed">
@@ -254,15 +246,32 @@
   </div>
 
   <script>
-    // === STATE ===
+    // === STATE & SPLITTERMOND-STYLE ATTRIBUTES/SKILLS ===
     let GAME_PHASE = "surface_init";
     const PLAYER = {
-      name: "Überlebender", role: "", companion: "", startPlace: "", appearance: "", comicPhotoUrl: "",
-      realPlaces: [], // Echte Gebäude/Orte aus OpenStreetMap!
+      name: "Überlebender", role: "", companion: "", startPlace: "", appearance: "", refPhotoDataUrl: "",
+      realPlaces: [],
       lvl: 1, xp: 0, nextXp: 150, hp: 24, maxHp: 24, mp: 16, maxMp: 16,
       vtd: 13, rw: 1, atk: 5, gold: 0, potions: 1, boxes: 0, bronzeBosses: 0, silverBosses: 0,
+      attr: { STR: 3, GES: 3, KON: 3, INT: 3, CHA: 3 },
+      skills: {
+        tier:    { name: "🐾 Tierführung", attr: "CHA", val: 2 },
+        reden:   { name: "🗣️ Überreden",   attr: "CHA", val: 2 },
+        schloss: { name: "🔓 Schlösser",   attr: "GES", val: 2 },
+        kraft:   { name: "💪 Aufbrechen",  attr: "STR", val: 2 },
+        schleich:{ name: "👤 Schleichen",  attr: "GES", val: 2 },
+        flucht:  { name: "🏃 Flucht/Lauf", attr: "KON", val: 2 }
+      },
       bag: ["🔦 Taschenlampe", "📱 Smartphone (kein Netz)", "🧪 1× Notfall-Verband (+12 HP)"]
     };
+
+    const STRAY_SPECIES = [
+      { kind: "zerzauster Mischlingshund", desc: "Ein kräftiger, zitternder Mischlingshund ohne Halsband oder Marke kauert zwischen umgestürzten Kisten." },
+      { kind: "verängstigter Schäferhund", desc: "Ein schlanker Schäferhund mit abgerissener Leine und wachsamen Augen knurrt leise aus dem Schatten." },
+      { kind: "große Straßenkatze", desc: "Eine muskulöse, getigerte Katze mit geknicktem Ohr starrt dich misstrauisch von einer Kiste herab an." }
+    ];
+    const ACTIVE_STRAY = STRAY_SPECIES[Math.floor(Math.random() * STRAY_SPECIES.length)];
+
     const RELATIONS = [];
     const COMIC_PANELS = []; // Startet leer!
     const VIEWER_TIERS = [
@@ -273,16 +282,16 @@
     const BASE_ACTIONS = [
       { kind:"shoot", icon:"🔫", label:"Schuss" }, { kind:"melee", icon:"⚔️", label:"Angriff" },
       { kind:"risky", icon:"⚡", label:"Riskant!" }, { kind:"spell", icon:"🌿", label:"Spezial" },
-      { kind:"analyze", icon:"🔍", label:"Analyse" }, { kind:"item", icon:"🧪", label:"Heilen" }
+      { kind:"analyze", icon:"🔍", label:"Analyse" }, { kind:"flee", icon:"🏃", label:"Flucht" }
     ];
 
     const SURFACE_MAP = {
       current: "S1", remainingSec: 60 * 60,
       nodes: [
         { id:"S1", x:140, y:175, label:"Dein Startort", type:"clear", searched:false, desc:"Hier stehst du mitten im Kollaps." },
-        { id:"S2", x:255, y:95,  label:"Trümmer & Autos", type:"loot", searched:false, desc:"Aufgebrochene Fahrzeuge & Trümmer — Startgegenstände möglich." },
-        { id:"S3", x:275, y:235, label:"Rufende Überlebende", type:"npc", talked:false, desc:"Elena & Marko streiten panisch — Dialog, Hilfe oder Konflikt möglich!" },
-        { id:"S4", x:155, y:70,  label:"Gebüsch & Kisten", type:"pet", searched:false, desc:"Ein verängstigtes Tier jault leise zwischen umgestürzten Kisten." },
+        { id:"S2", x:255, y:95,  label:"Verschlossener Kombi", type:"loot", searched:false, locked:true, desc:"Ein verbeulter Kombi mit klemmendem Kofferraum & einem abgeschlossenen Alukoffer daneben — Schlösser knacken oder aufbrechen!" },
+        { id:"S3", x:275, y:235, label:"Rufende Überlebende", type:"npc", resolved:false, desc:"Elena & Marko streiten panisch — Überreden (CHA), Wegschleichen, Flucht oder Kampf!" },
+        { id:"S4", x:155, y:70,  label:"Namenloses Tier", type:"pet", resolved:false, desc: ACTIVE_STRAY.desc },
         { id:"S5", x:425, y:165, label:"🪜 Dungeon-Treppe", type:"stairs", desc:"Bläulich leuchtende Treppe tief in den Boden — Abstieg zu Ebene 1!" }
       ],
       edges: [
@@ -298,7 +307,7 @@
       current: "E1", remainingSec: 72 * 3600,
       nodes: [
         { id:"E1", x:270, y:170, label:"Safe Room #1-01", type:"saferoom", grind:false, searched:false, img:"assets/christian.jpg", desc:"Dein Tutorial-Safe-Room. Kostenlos voll heilen & den Game Guide befragen." },
-        { id:"E2", x:145, y:170, label:"Pilz-Gärtnerei", type:"danger", grind:true, searched:false, img:"assets/korridor.jpg", desc:"Feuchter Hohlblock-Sektor mit aktivem Boss → GRINDBAR! Brennbare Sporen & Kobolde." },
+        { id:"E2", x:145, y:170, label:"Pilz-Gärtnerei", type:"danger", grind:true, searched:false, lockedChest:true, img:"assets/korridor.jpg", desc:"Feuchter Hohlblock-Sektor mit aktivem Boss → GRINDBAR! Eine verschlossene Metallkiste steht an der Wand." },
         { id:"E3", x:395, y:170, label:"Kegelbahn-Korridor", type:"danger", grind:true, searched:false, img:"assets/e1_bosse.jpg", desc:"Verlassene Bowling-Halle im Beton-Labyrinth → GRINDBAR! Aktiver Bezirksboss." },
         { id:"E4", x:270, y:65,  label:"? Nord-Tunnel", type:"unknown", grind:false, desc:"Unerkundeter Hohlblock-Gang nach Norden." },
         { id:"E5", x:270, y:268, label:"? Süd-Schacht", type:"unknown", grind:false, desc:"Dunkler Versorgungsschacht nach Süden." },
@@ -322,109 +331,89 @@
     const ZONE_NAMES = ["U-Bahn-Röhre", "Kobold-Zwinger", "Lagerhalle 7", "Pumpen-Kammer", "Kessel-Gang", "Säure-Bassin", "Beton-Kreuzung", "Alte Kantine"];
     let nextU = 7, zoneIdx = 0;
 
-    // === 1. REAL-WORLD LOCATION LOOKUP (OPENSTREETMAP NOMINATIM + OVERPASS, 100 % FREE!) ===
+    // === SPLITTERMOND FERTIGKEITSPROBE (2W10 + ATTRIBUT + FERTIGKEIT vs. MW) ===
+    function rollSkillCheck(skillKey, mw) {
+      const sk = PLAYER.skills[skillKey];
+      const w1 = d(10), w2 = d(10), bonus = PLAYER.attr[sk.attr] + sk.val;
+      const total = w1 + w2 + bonus;
+      const eg = Math.floor((total - mw) / 3);
+      const ok = total >= mw;
+      const crit = (w1 + w2 >= 19), fumble = (w1 + w2 <= 3);
+      return { sk, w1, w2, bonus, total, mw, eg, ok: (ok && !fumble) || crit, crit, fumble,
+        badge: `🎲 ${sk.name} (${w1}+${w2} + ${bonus} = <strong>${total}</strong> vs. MW ${mw} → ${((ok&&!fumble)||crit) ? `<span class="text-emerald-400 font-bold">✅ Erfolg${eg>0?' (+'+eg+' EG)':''}</span>` : `<span class="text-rose-400 font-bold">❌ Misslungen${fumble?' (PATZER!)':''}</span>`})` };
+    }
+
+    // === OPENSTREETMAP REAL-WORLD LOCATION LOOKUP ===
     async function fetchRealPlaceContext(query) {
       try {
-        const nomRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
-        const nom = await nomRes.json();
+        const nom = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`)).json();
         if (!nom || !nom[0]) return [];
         const { lat, lon } = nom[0];
         const ovQ = `[out:json][timeout:6];(node(around:320,${lat},${lon})["name"]["amenity"];node(around:320,${lat},${lon})["name"]["shop"];way(around:320,${lat},${lon})["name"]["leisure"];way(around:320,${lat},${lon})["name"]["highway"];);out tags 14;`;
-        const ovRes = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(ovQ)}`);
-        const ov = await ovRes.json();
+        const ov = await (await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(ovQ)}`)).json();
         const names = [];
         for (const el of (ov.elements || [])) {
-          const n = el.tags?.name;
-          const kind = el.tags?.shop || el.tags?.amenity || el.tags?.leisure || (el.tags?.highway ? "Straße" : "");
+          const n = el.tags?.name, kind = el.tags?.shop || el.tags?.amenity || el.tags?.leisure || (el.tags?.highway ? "Straße" : "");
           if (n && !names.some(x => x.name === n)) names.push({ name: n, kind });
           if (names.length >= 6) break;
         }
         return names;
-      } catch (e) { console.warn("OSM lookup skipped:", e); return []; }
+      } catch { return []; }
     }
 
-    // === 2. CANVAS COMIC-CONVERTER FOR UPLOADED USER PHOTOS (POSTERIZE + INK EDGES!) ===
-    function convertPhotoToComic(dataUrl) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxSide = 480;
-          const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
-          const w = Math.round(img.width * ratio), h = Math.round(img.height * ratio);
-          const c = document.createElement("canvas"); c.width = w; c.height = h;
-          const ctx = c.getContext("2d");
-          ctx.drawImage(img, 0, 0, w, h);
-          const id = ctx.getImageData(0, 0, w, h), d = id.data;
-          const gray = new Float32Array(w * h);
-          for (let i = 0; i < w * h; i++) {
-            const p = i * 4;
-            gray[i] = 0.3 * d[p] + 0.59 * d[p + 1] + 0.11 * d[p + 2];
-          }
-          // Cel-Shading (4 Stufen) + starke Comic-Tusche-Konturen (Sobel)
-          for (let y = 1; y < h - 1; y++) {
-            for (let x = 1; x < w - 1; x++) {
-              const idx = y * w + x, p = idx * 4;
-              const gx = -gray[idx - w - 1] + gray[idx - w + 1] - 2 * gray[idx - 1] + 2 * gray[idx + 1] - gray[idx + w - 1] + gray[idx + w + 1];
-              const gy = -gray[idx - w - 1] - 2 * gray[idx - w] - gray[idx - w + 1] + gray[idx + w - 1] + 2 * gray[idx + w] + gray[idx + w + 1];
-              const edge = Math.hypot(gx, gy);
-              if (edge > 78) {
-                d[p] = 12; d[p + 1] = 16; d[p + 2] = 24; // Schwarze Comic-Tuschelinie
-              } else {
-                // Kontrast anheben & in 5 Comic-Farbstufen quantisieren
-                for (let ch = 0; ch < 3; ch++) {
-                  let v = ((d[p + ch] - 128) * 1.18) + 128;
-                  v = Math.max(0, Math.min(255, Math.round(v / 52) * 52));
-                  d[p + ch] = v;
-                }
-              }
-            }
-          }
-          ctx.putImageData(id, 0, 0);
-          resolve(c.toDataURL("image/jpeg", 0.86));
-        };
-        img.onerror = () => resolve(dataUrl);
-        img.src = dataUrl;
-      });
+    // === REAL AI COMIC PANEL GENERATION (USING USER PHOTO AS CHARACTER REFERENCE + REAL LOCATION!) ===
+    async function generateRealComicPanel(sceneDesc) {
+      if (!GEMINI_KEY) return null;
+      const stylePrompt = `Gritty modern Franco-Belgian / Indie dark sci-fi graphic novel comic panel illustration, crisp black ink outlines, cel-shaded moody dramatic lighting, slate-blue and warm amber accents. STRICTLY NO text, NO speech bubbles, NO letters. Scene: ${sceneDesc}. Character appearance: ${PLAYER.appearance || 'ordinary adult survivor in everyday clothes'}.`;
+      const parts = [{ text: stylePrompt }];
+      if (PLAYER.refPhotoDataUrl) {
+        const [meta, b64] = PLAYER.refPhotoDataUrl.split(",");
+        const mime = (meta.match(/data:([^;]+)/) || [])[1] || "image/jpeg";
+        parts.unshift({ inlineData: { mimeType: mime, data: b64 } });
+        parts[1].text = "Use the person in the attached reference photo as the exact visual likeness for the main character drawn in graphic novel comic style (do NOT paste the raw photo — fully redraw them in ink comic art inside the scene!). " + stylePrompt;
+      }
+      for (const model of ["gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"]) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["IMAGE", "TEXT"] } })
+          });
+          const data = await res.json();
+          const imgPart = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+          if (imgPart) return `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
+        } catch (e) { console.warn("Comic gen fallback:", model, e); }
+      }
+      return null;
     }
 
-    // === 3. HYBRID AUDIO ENGINE: PRESET CLIPS + LOCAL PIPER NEURAL TTS (DE_DE-THORSTEN-HIGH) + OPTIONAL GEMINI ===
+    // === HYBRID AUDIO ENGINE (PRESET CLIPS + LOCAL PIPER NEURAL DE + OPTIONAL GEMINI) ===
     const CHAT_HISTORY = [];
-    let AUTO_TTS = false;
-    let GEMINI_KEY = localStorage.getItem("dcc_gemini_key") || "";
-    let activeAudio = null;
-    let piperMod = null;
-
+    let AUTO_TTS = false, GEMINI_KEY = localStorage.getItem("dcc_gemini_key") || "", activeAudio = null, piperMod = null;
     function updateAiModeUI() {
-      const b = document.getElementById("ai-mode-badge");
-      b.textContent = GEMINI_KEY ? "Modus: 🤖 Gemini Live-SL + Hörbuch-TTS" : "Audio: Hybrid (Hörbuch-Clips + Piper Neural DE)";
+      document.getElementById("ai-mode-badge").textContent = GEMINI_KEY
+        ? "Modus: 🤖 Gemini Live-SL + KI-Comic-Zeichner + TTS"
+        : "Audio: Hybrid (Hörbuch-Clips + Piper Neural DE)";
     }
-
     function pcmToWav(pcmBytes, sr, ch, bits) {
       const buf = new ArrayBuffer(44 + pcmBytes.length), v = new DataView(buf);
       const ws = (o, s) => { for (let i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); };
-      ws(0,"RIFF"); v.setUint32(4, 36 + pcmBytes.length, true); ws(8,"WAVE"); ws(12,"fmt ");
+      ws(0,"RIFF"); v.setUint32(4, 36+pcmBytes.length, true); ws(8,"WAVE"); ws(12,"fmt ");
       v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true);
-      v.setUint32(24, sr, true); v.setUint32(28, sr * ch * bits/8, true);
-      v.setUint16(32, ch * bits/8, true); v.setUint16(34, bits, true); ws(36,"data");
+      v.setUint32(24, sr, true); v.setUint32(28, sr*ch*bits/8, true);
+      v.setUint16(32, ch*bits/8, true); v.setUint16(34, bits, true); ws(36,"data");
       v.setUint32(40, pcmBytes.length, true); new Uint8Array(buf, 44).set(pcmBytes); return buf;
     }
-
     async function speakText(text, btnEl, presetUrl = null) {
       if (activeAudio) { activeAudio.pause(); activeAudio = null; }
       if (presetUrl) { activeAudio = new Audio(presetUrl); activeAudio.play().catch(()=>{}); return; }
-      const clean = text.replace(/<[^>]+>/g, " ").replace(/[🔍⚔️🛡️🪜🎒🐕🗣️🗝️🏆🔥✨•]/g, "").replace(/\s+/g, " ").trim();
+      const clean = text.replace(/<[^>]+>/g, " ").replace(/[🔍⚔️🛡️🪜🎒🐕🗣️🗝️🏆🔥✨•🎲🔓💪👤🏃🐾]/g, "").replace(/\s+/g, " ").trim();
       if (!clean) return;
       if (btnEl) btnEl.textContent = "⏳";
-
-      // A) Optional Gemini TTS falls Key eingetragen
       if (GEMINI_KEY) {
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 650)}` }] }],
-              generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } }
-            })
+            body: JSON.stringify({ contents: [{ parts: [{ text: `Lies diesen Dungeon-Crawler-Carl-Abschnitt trocken und atmosphärisch wie ein Hörbuchsprecher auf Deutsch:\n\n${clean.slice(0, 650)}` }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Algieba" } } } } })
           });
           const b64 = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
           if (b64) {
@@ -435,35 +424,27 @@
           }
         } catch {}
       }
-
-      // B) HYBRID STANDARD (100 % kostenlos, lokal im Browser, KEIN API-Key!): Piper Neural TTS (de_DE-thorsten-high)
       try {
         if (btnEl) btnEl.textContent = "⏳ Lädt Stimme…";
         if (!piperMod) piperMod = await import("https://esm.sh/@mintplex-labs/piper-tts-web@1.0.4");
         const wavBlob = await piperMod.predict({ text: clean.slice(0, 550), voiceId: "de_DE-thorsten-high" });
         activeAudio = new Audio(URL.createObjectURL(wavBlob));
         activeAudio.onended = () => { if (btnEl) btnEl.textContent = "🎧 Vorlesen"; activeAudio = null; };
-        activeAudio.play();
-        if (btnEl) btnEl.textContent = "🔈";
-      } catch (e) {
-        console.warn("Piper TTS error:", e);
-        if (btnEl) { btnEl.textContent = "⚠️ Audio"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2500); }
-      }
+        activeAudio.play(); if (btnEl) btnEl.textContent = "🔈";
+      } catch { if (btnEl) { btnEl.textContent = "⚠️ Audio"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2500); } }
     }
 
     function addChatMessage(role, speaker, htmlText, autoSpeak = false, presetAudioUrl = null) {
       const feed = document.getElementById("chat-feed");
       const wrap = document.createElement("div");
       const isUser = role === "user", isAi = role === "system-ai";
-      wrap.className = isUser
-        ? "ml-8 p-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-100"
-        : (isAi ? "mr-4 p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/60 text-rose-100"
-                : "mr-4 p-2.5 rounded-xl bg-[#0d1523] border border-[#2b3c58] text-slate-200");
+      wrap.className = isUser ? "ml-8 p-2.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-100"
+        : (isAi ? "mr-4 p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/60 text-rose-100" : "mr-4 p-2.5 rounded-xl bg-[#0d1523] border border-[#2b3c58] text-slate-200");
       const speakBtnId = "sp-" + Math.random().toString(36).slice(2, 8);
       const audioPlayerHtml = presetAudioUrl ? `<div class="mt-2"><audio controls preload="metadata" src="${presetAudioUrl}" class="w-full h-8 rounded"></audio></div>` : "";
       wrap.innerHTML = `<div class="flex items-center justify-between gap-2 mb-1">
           <span class="text-[10px] font-mono font-bold uppercase ${isUser ? 'text-sky-300' : (isAi ? 'text-rose-400' : 'text-amber-400')}">${speaker}</span>
-          ${!isUser && !presetAudioUrl ? `<button id="${speakBtnId}" class="px-1.5 py-0.5 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 text-[10px] cursor-pointer" title="Mit Piper Neural DE (oder Gemini) vorlesen">🎧 Vorlesen</button>` : ""}
+          ${!isUser && !presetAudioUrl ? `<button id="${speakBtnId}" class="px-1.5 py-0.5 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 text-[10px] cursor-pointer">🎧 Vorlesen</button>` : ""}
         </div><div class="leading-relaxed space-y-1">${htmlText}</div>${audioPlayerHtml}`;
       feed.appendChild(wrap); feed.scrollTop = feed.scrollHeight;
       const spBtn = document.getElementById(speakBtnId);
@@ -472,10 +453,10 @@
       CHAT_HISTORY.push({ role: isUser ? "user" : "model", text: htmlText.replace(/<[^>]+>/g, " ").trim() });
     }
 
-    // === 4. ASYMMETRIC GRAPHIC NOVEL COMIC PAGE (VERSCHIEDENE PANEL-FORMEN & VOLLES BILD!) ===
+    // === GRAPHIC NOVEL PAGE (NO UGLY PHOTO FILTER — REAL DRAWN COMIC PANELS!) ===
     const PANEL_SHAPES = ["panel-wide", "panel-tall", "panel-mid panel-skew", "panel-half", "panel-half", "panel-wide"];
-    function addComicPanel(img, cap, left, right, isAi = false, fitMode = "cover") {
-      COMIC_PANELS.push({ img, cap, left, right, isAi, fitMode });
+    function addComicPanel(img, cap, left, right, isAi = false) {
+      COMIC_PANELS.push({ img, cap, left, right, isAi });
       renderComic();
     }
     function renderComic() {
@@ -485,17 +466,14 @@
         grid.innerHTML = `<div class="text-center py-8 rounded-lg bg-[#0b101b] border border-[#283852] text-slate-400 space-y-1.5">
           <div class="text-3xl opacity-50">📖</div>
           <div class="font-semibold text-slate-300">Deine Graphic Novel ist noch leer.</div>
-          <div class="text-[11px] max-w-sm mx-auto">Sie füllt sich automatisch mit abwechslungsreichen Comic-Panels (Panorama, Hochformat, Action-Schnitt), sobald deine Geschichte startet!</div>
+          <div class="text-[11px] max-w-sm mx-auto">Sie füllt sich automatisch mit gezeichneten Comic-Panels — mit deinem optionalen <strong>⚙️ KI-Key</strong> wird deine Person aus dem Foto live in die echte Umgebung (z. B. Frankfurter Hauptwache) gezeichnet!</div>
         </div>`;
         return;
       }
       grid.innerHTML = `<div class="comic-page">` + COMIC_PANELS.map((p, idx) => {
         const shape = PANEL_SHAPES[idx % PANEL_SHAPES.length];
-        const imgClass = p.fitMode === "contain"
-          ? "w-full h-full object-contain bg-[#0b0f17]"
-          : "w-full h-full object-cover object-top";
         return `<div class="comic-frame ${shape}">
-          <img src="${p.img}" alt="${p.cap}" class="${imgClass}"/>
+          <img src="${p.img}" alt="${p.cap}" class="w-full h-full object-cover object-top"/>
           <span class="comic-caption px-1.5 py-0.5 rounded-sm absolute top-1.5 left-1.5">${p.cap}</span>
           ${p.left ? `<div class="comic-bubble absolute bottom-1.5 left-1.5">${p.left}</div>` : ""}
           ${p.right ? `<div class="${p.isAi ? 'comic-ai-box' : 'comic-bubble'} absolute bottom-1.5 right-1.5">${p.right}</div>` : ""}
@@ -510,69 +488,65 @@
       syncHeader();
     }
 
-    // === PROLOG WITH REAL OPENSTREETMAP LOCATION + PHOTO-TO-COMIC ===
+    // === PROLOG WITH REAL LOCATION + TRUE AI COMIC DRAWING ===
     async function completeProlog(name, role, companion, place, appearance, rawPhotoUrl) {
-      PLAYER.name = name || "Christian";
-      PLAYER.role = role || "Überlebender";
+      PLAYER.name = name || "Überlebender";
+      PLAYER.role = role || "Alltags-Überlebender";
       PLAYER.companion = companion || "";
       PLAYER.startPlace = place || "Nächtliche Straße";
       PLAYER.appearance = appearance || "";
+      PLAYER.refPhotoDataUrl = rawPhotoUrl || "";
       GAME_PHASE = "surface_explore";
 
-      addChatMessage("user", `🧑 ${PLAYER.name}`, `Ich bin <strong>${PLAYER.name}</strong> (${PLAYER.role}${PLAYER.companion ? ', Begleiter: ' + PLAYER.companion : ''}). Standort: <strong>${PLAYER.startPlace}</strong>.`);
+      addChatMessage("user", `🧑 ${PLAYER.name}`, `Ich bin <strong>${PLAYER.name}</strong> (${PLAYER.role}${PLAYER.companion ? ', bei mir: ' + PLAYER.companion : ''}). Standort: <strong>${PLAYER.startPlace}</strong>.`);
 
-      // Foto -> echter Comic-Stil umwandeln + OpenStreetMap Umgebung abrufen!
-      const [comicUrl, osmPlaces] = await Promise.all([
-        rawPhotoUrl ? convertPhotoToComic(rawPhotoUrl) : Promise.resolve(""),
-        fetchRealPlaceContext(PLAYER.startPlace)
-      ]);
-      PLAYER.comicPhotoUrl = comicUrl;
+      // Sauberes Original-Porträt im Header (kein hässlicher Pixel-Filter!)
+      const hdrImg = document.getElementById("hdr-portrait");
+      hdrImg.src = PLAYER.refPhotoDataUrl || "assets/christian.jpg";
+      hdrImg.classList.remove("hidden");
+      document.getElementById("hdr-portrait-fallback").classList.add("hidden");
+      if (PLAYER.companion) setRelation(PLAYER.companion, "💚 Treuer Begleiter", "text-emerald-400", "Von Anfang an bei dir.");
+
+      // Echte OpenStreetMap-Umgebung abfragen
+      const osmPlaces = await fetchRealPlaceContext(PLAYER.startPlace);
       PLAYER.realPlaces = osmPlaces;
-
-      // Echte umliegende Orte aus OpenStreetMap auf die Oberflächen-Karte setzen!
       SURFACE_MAP.nodes[0].label = PLAYER.startPlace.slice(0, 22);
       if (osmPlaces.length > 0) {
-        const p1 = osmPlaces[0];
-        SURFACE_MAP.nodes[1].label = `Trümmer: ${p1.name}`.slice(0, 22);
-        SURFACE_MAP.nodes[1].desc = `Wo eben noch „${p1.name}“ (${p1.kind || 'Gebäude'}) stand, liegen jetzt Trümmer, Koffer und aufgebrochene Fahrzeuge.`;
+        SURFACE_MAP.nodes[1].label = `Kombi bei ${osmPlaces[0].name}`.slice(0, 22);
+        SURFACE_MAP.nodes[1].desc = `Wo eben noch „${osmPlaces[0].name}“ stand, liegt ein verbeulter Kombi mit klemmendem Kofferraum & abgeschlossenem Alukoffer — Schlösser knacken oder aufbrechen!`;
       }
       if (osmPlaces.length > 1) {
-        const p2 = osmPlaces[1];
-        SURFACE_MAP.nodes[2].label = `Bei ${p2.name}`.slice(0, 22);
-        SURFACE_MAP.nodes[2].desc = `Nahe „${p2.name}“ streiten zwei panische Überlebende (Elena & Marko) — Dialog, Hilfe oder Konflikt möglich!`;
+        SURFACE_MAP.nodes[2].label = `Bei ${osmPlaces[1].name}`.slice(0, 22);
+        SURFACE_MAP.nodes[2].desc = `Nahe „${osmPlaces[1].name}“ streiten Elena & Marko — Überreden (CHA), Schleichen, Flucht oder Kampf!`;
       }
       if (osmPlaces.length > 2) {
-        const p3 = osmPlaces[2];
-        SURFACE_MAP.nodes[3].label = `Nahe ${p3.name}`.slice(0, 22);
-        SURFACE_MAP.nodes[3].desc = `Zwischen umgestürzten Kisten nahe „${p3.name}“ jault leise ein verängstigtes Tier.`;
+        SURFACE_MAP.nodes[3].label = `Nahe ${osmPlaces[2].name}`.slice(0, 22);
+        SURFACE_MAP.nodes[3].desc = `Nahe „${osmPlaces[2].name}“: ${ACTIVE_STRAY.desc}`;
       }
-
-      const portraitSrc = PLAYER.comicPhotoUrl || "assets/christian.jpg";
-      const img = document.getElementById("hdr-portrait");
-      img.src = portraitSrc; img.classList.remove("hidden");
-      document.getElementById("hdr-portrait-fallback").classList.add("hidden");
-      if (PLAYER.companion) setRelation(PLAYER.companion, "💚 Treuer Begleiter", "text-emerald-400", "Weicht dir nicht von der Seite.");
 
       document.getElementById("hdr-name").innerHTML = `${PLAYER.name} <span class="text-xs font-normal text-slate-400">· ${PLAYER.role}${PLAYER.companion ? ' &amp; ' + PLAYER.companion : ''}</span>`;
       syncHeader(); fitAll(); renderMap("S1");
 
-      // Erstes Graphic-Novel-Panel (mit Comic-konvertiertem Foto in vollem Format!)
+      // Erstes Comic-Panel: Mit Gemini-Key ECHT gezeichnet (Person aus Foto an der echten Umgebung wie Frankfurter Hauptwache!)
+      const envStr = `${PLAYER.startPlace}${osmPlaces.length ? ' (surrounded by collapsing ruins of ' + osmPlaces.slice(0,3).map(x=>x.name).join(', ') + ')' : ''}`;
+      let drawnPanel = null;
+      if (GEMINI_KEY) {
+        addChatMessage("narrator", "🎨 Graphic Novel", `Zeichne dein erstes Comic-Panel an <strong>${PLAYER.startPlace}</strong> (mit deiner Vorlage im Graphic-Novel-Stil)…`);
+        drawnPanel = await generateRealComicPanel(`The main character standing in shock at ${envStr} at night while the ground shakes, surrounding buildings collapse in dust, and a glowing blue dungeon staircase opens in the pavement ahead`);
+      }
       addComicPanel(
-        portraitSrc,
+        drawnPanel || "assets/e1_treppe.jpg",
         `PROLOG · ${PLAYER.startPlace.toUpperCase()}`,
-        `${PLAYER.name}: „Was ist gerade passiert?!“`,
-        osmPlaces.length ? `Nahe ${osmPlaces[0].name}…` : "Die Welt kollabiert…",
-        false,
-        PLAYER.comicPhotoUrl ? "contain" : "cover"
+        `${PLAYER.name}: „Die ganze Straße bebt…!“`,
+        drawnPanel ? "KI-Comic gezeichnet!" : (osmPlaces.length ? `Nahe ${osmPlaces[0].name}` : "Die Welt bricht ein")
       );
 
       const realSnippet = osmPlaces.length
-        ? `<br/><span class="text-sky-300">📍 Echte Umgebung erkannt (OpenStreetMap):</span> Wo eben noch <strong>${osmPlaces.slice(0, 4).map(x => x.name).join(", ")}</strong> standen, ist jetzt nur noch leeres Pflaster, Staub und Trümmer!`
+        ? `<br/><span class="text-sky-300">📍 Echte Umgebung erkannt:</span> Wo eben noch <strong>${osmPlaces.slice(0, 4).map(x => x.name).join(", ")}</strong> standen, ist jetzt nur noch Staub, Trümmer und offener Nachthimmel!`
         : "";
-
       addChatMessage("narrator", `🎙️ Erzähler · ${PLAYER.startPlace}`,
-        `Eben noch war alles normal bei <strong>${PLAYER.startPlace}</strong> — dann sacken sämtliche Gebäude um dich herum lautlos in sich zusammen.${realSnippet}${PLAYER.companion ? `<br/><strong>${PLAYER.companion}</strong> drückt sich eng an dein Bein.` : ""}<br/><br/>
-        <strong>🗺️ Deine Oberflächen-Karte ist bereit:</strong> Schau dich um, durchsuche die Trümmer nach Alltags-Ausrüstung, sprich mit den Überlebenden oder lauf im Osten zur <strong>🪜 bläulich leuchtenden Treppe</strong>!<br/><strong>Was tust du?</strong>`, true);
+        `Der Boden unter <strong>${PLAYER.startPlace}</strong> bebt — dann stürzen sämtliche Gebäude um dich herum lautlos in sich zusammen.${realSnippet}<br/><br/>
+        <strong>🗺️ Deine Oberflächen-Karte ist aktiv:</strong> Du kannst den verschlossenen Kombi aufbrechen/knacken, mit den Überlebenden reden (oder kämpfen/fliehen), das <em>namenlose Tier</em> anlocken oder zur <strong>🪜 Dungeon-Treppe</strong> gehen!<br/><strong>Was tust du?</strong>`, true);
     }
 
     function descendToFloor1() {
@@ -585,53 +559,47 @@
       document.getElementById("map-title").textContent = "🗺️ Ebene 1: Hohlblock-Labyrinth";
       PLAYER.boxes++;
       PLAYER.bag.push("🔍 Analyse-Linse (System-Grundausstattung)");
-      updateViews(24, "👁️ Der galaktische Live-Feed startet auf Ebene 1 (+24 Zuschauer)!");
+      updateViews(24, "👁️ Live-Feed startet auf Ebene 1 (+24 Zuschauer)!");
       addComicPanel("assets/e1_treppe.jpg", "ABSTIEG · EBENE 1 (72:00:00)", `${PLAYER.name}: „Kein Zurück mehr.“`, "🎺 KI: „Willkommen im Dungeon!“", true);
       syncHeader(); fitAll(); renderMap("E1");
       addChatMessage("system-ai", "🎺 SYSTEM-KI · WILLKOMMEN AUF EBENE 1!",
         `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir öffnet sich ein graues Hohlblock-Labyrinth — direkt vor dir blinkt <strong>Safe Room #1-01</strong> (+1 Start-Bronzebox &amp; Analyse-Linse!).<br/>
-        <em>„Willkommen im Welt-Dungeon, ${PLAYER.name}! 72 Stunden bis zum Kollaps. Die ganze Galaxis schaut zu!“</em><br/>
         <span class="text-emerald-300">🎓 Der <strong>Safe-Room Guide</strong>-Tab ist jetzt freigeschaltet!</span>`, true, "assets/audio/descent_e1.wav");
     }
 
-    // === RARE SECRET ROLL (OBERFLÄCHE: KOFFER / KELLERLUKE — KEINE TRUHEN! AB EBENE 1: TRUHEN & GEHEIMGÄNGE!) ===
+    // === RARE SECRETS (SURFACE: ALUKOFFER / FLOOR 1: DUNGEON-TRUHE & GEHEIMGANG) ===
     function rollRareSecret(node, map) {
       if (node.secretChecked) return "";
       node.secretChecked = true;
       if (Math.random() > 0.16) return "";
       if (GAME_PHASE !== "floor1") {
-        // Realistische Alltagsfunde an der Oberfläche (KEINE Fantasy-Truhen!)
-        PLAYER.potions++;
-        PLAYER.bag.push("💼 Stabiler Alukoffer (Taschenmesser & Verbandszeug)");
-        syncHeader();
-        return `<div class="mt-1.5 p-2 rounded bg-amber-400/15 border border-amber-400/60 text-amber-300">💼 <strong>SELTENER FUND!</strong> Unter einem umgekippten Verkehrsschild findest du einen unversehrten <strong>Alukoffer</strong> mit Verbandszeug (+1 Heilung) und Werkzeug!</div>`;
+        PLAYER.potions++; PLAYER.bag.push("💼 Stabiler Alukoffer (+1 Verband & Werkzeug)"); syncHeader();
+        return `<div class="mt-1.5 p-2 rounded bg-amber-400/15 border border-amber-400/60 text-amber-300">💼 <strong>SELTENER FUND!</strong> Unter Trümmern findest du einen unversehrten <strong>Alukoffer</strong> (+1 Verband &amp; Werkzeug)!</div>`;
       }
       if (Math.random() < 0.55) {
         PLAYER.gold += 35; PLAYER.boxes++; syncHeader();
-        return `<div class="mt-1.5 p-2 rounded bg-amber-400/15 border border-amber-400/60 text-amber-300">✨ <strong>SELTENER FUND!</strong> Hinter einem losen Hohlblockstein entdeckst du eine <strong>versteckte Dungeon-Truhe</strong> (+35 Gold &amp; +1 Bonus-Lootbox)!</div>`;
+        return `<div class="mt-1.5 p-2 rounded bg-amber-400/15 border border-amber-400/60 text-amber-300">✨ <strong>SELTENER FUND!</strong> Hinter einem losen Hohlblockstein liegt eine <strong>versteckte Dungeon-Truhe</strong> (+35 Gold &amp; +1 Bonus-Lootbox)!</div>`;
       } else {
         const sid = "SEC" + (nextU++);
-        map.nodes.push({ id: sid, x: node.x + 85, y: node.y - 78, label: "🗝️ Geheimgang", type: "secret", grind: false, searched: false, desc: "Ein schmaler, geheimer Wartungsschacht mit seltener Dungeon-Beute!" });
+        map.nodes.push({ id: sid, x: node.x + 85, y: node.y - 78, label: "🗝️ Geheimgang", type: "secret", grind: false, searched: false, desc: "Ein verborgener Wartungsschacht mit seltener Dungeon-Beute!" });
         map.edges.push({ from: node.id, to: sid, time: "5 Min.", dir: "NO", explored: false });
         renderMap(node.id);
-        return `<div class="mt-1.5 p-2 rounded bg-amber-400/15 border border-amber-400/60 text-amber-300">🗝️ <strong>GEHEIMGANG ENTDECKT!</strong> Du erkennst eine verborgene Luke — ein geheimer Pfad ist jetzt auf deiner Karte!</div>`;
+        return `<div class="mt-1.5 p-2 rounded bg-amber-400/15 border border-amber-400/60 text-amber-300">🗝️ <strong>GEHEIMGANG ENTDECKT!</strong> Ein geheimer Pfad ist jetzt auf deiner Karte!</div>`;
       }
     }
 
-    // === SURFACE TUTORIAL COMBAT ===
-    function startSurfaceTutorialFight(container) {
-      const foe = { name: "Panischer Plünderer (Marko)", hp: 18, maxHp: 18, vtd: 12, atk: 4 };
-      const st = { rd: 1, over: false, logs: ["💡 <em>KAMPF-TUTORIAL: Du würfelst <strong>2W10 + ATK</strong> gegen VTD 12. <strong>⚡ Riskanter Angriff</strong> hat −2 Trefferchance, macht aber deutlich mehr Schaden!</em>"] };
-      addChatMessage("narrator", "⚔️ KONFLIKT · KAMPF-TUTORIAL", `Marko reißt eine Eisenstange hoch: <em>„Bleib weg von meinen Sachen!“</em> — Nutze rechts im Panel die Kampftasten!`, true);
+    // === GENERIC ENCOUNTER FIGHT (MARKO ODER AUFGESCHRECKTES TIER — MIT FLUCHT-PROBE!) ===
+    function startEncounterFight(container, foe, onEndCallback) {
+      const st = { rd: 1, over: false, logs: [`💡 <em>KAMPF: 2W10 + ATK (${PLAYER.atk}) vs. VTD ${foe.vtd}. Du kannst jederzeit eine <strong>🏃 Flucht-Probe</strong> würfeln!</em>`] };
       container.querySelector(".action-box")?.remove();
       const box = document.createElement("div");
       box.className = "action-box p-3 rounded-lg bg-[#121a28] border-2 border-amber-400/80 space-y-2 text-xs";
-      box.innerHTML = `<div class="font-bold text-amber-300">⚔️ Tutorial-Kampf: ${foe.name}</div><div id="tf-bar" class="text-[10px] font-mono"></div><div id="tf-log" class="space-y-1 text-[11px] max-h-28 overflow-y-auto"></div>
+      box.innerHTML = `<div class="font-bold text-amber-300">⚔️ Kampf: ${foe.name}</div><div id="tf-bar" class="text-[10px] font-mono"></div><div id="tf-log" class="space-y-1 text-[11px] max-h-28 overflow-y-auto"></div>
         <div id="tf-btns" class="flex flex-wrap gap-1.5">
           <button data-tf="atk" class="game-btn px-2 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Angriff</button>
           <button data-tf="risky" class="game-btn px-2 py-1 rounded bg-amber-400 text-[#071320] font-bold text-[10px] cursor-pointer">⚡ Riskanter Angriff</button>
           <button data-tf="def" class="game-btn px-2 py-1 rounded bg-sky-500 text-[#071320] font-bold text-[10px] cursor-pointer">🛡️ Deckung</button>
-          <button data-tf="calm" class="game-btn px-2 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">🗣️ Deeskalieren</button>
+          <button data-tf="flee" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-bold text-[10px] cursor-pointer">🏃 Flucht (Probe)</button>
         </div>`;
       container.appendChild(box);
       const draw = () => {
@@ -641,23 +609,30 @@
       box.querySelectorAll("[data-tf]").forEach(btn => btn.addEventListener("click", () => {
         if (st.over) return;
         const m = btn.getAttribute("data-tf");
-        if (m === "calm") {
-          st.over = true; setRelation("Elena & Marko", "😐 Waffenstillstand", "text-amber-400", "Nach kurzem Streit auf Abstand.");
-          st.logs.push("🗣️ Marko lässt die Stange sinken. Kampf beendet!");
-          box.querySelector("#tf-btns").innerHTML = `<span class="text-emerald-400 font-bold">✓ Kampf-Tutorial abgeschlossen!</span>`; draw(); return;
+        if (m === "flee") {
+          const chk = rollSkillCheck("flucht", 13);
+          if (chk.ok) {
+            st.over = true; st.logs.push(`${chk.badge} → Du entkommst sicher!`);
+            addChatMessage("narrator", "🏃 Flucht geglückt!", `${chk.badge}<br/>Du ziehst dich flink außer Reichweite von <strong>${foe.name}</strong> zurück.`);
+            box.querySelector("#tf-btns").innerHTML = `<span class="text-emerald-400 font-bold">✓ Sicher entkommen!</span>`;
+            if (onEndCallback) onEndCallback("fled"); draw(); return;
+          } else {
+            st.logs.push(`${chk.badge} → Flucht blockiert!`);
+          }
         }
         const def = m === "def", risky = m === "risky";
-        let line = "";
-        if (def) line = "🛡️ Deckung (+4 VTD, ½ Schaden).";
-        else {
+        let line = m === "flee" ? "" : (def ? "🛡️ Deckung (+4 VTD, ½ Schaden)." : "");
+        if (m === "atk" || m === "risky") {
           const r = d(10)+d(10)+PLAYER.atk + (risky ? -2 : 0);
-          if (r >= foe.vtd) { const dm = d(6) + (risky ? 7 : 3); foe.hp = Math.max(0, foe.hp-dm); line = `${risky?'⚡ Riskant':'⚔️ Angriff'} (${r} vs ${foe.vtd}) ✅ → <strong>${dm} Schaden!</strong>`; }
+          if (r >= foe.vtd) { const dm = d(6)+(risky?7:3); foe.hp = Math.max(0, foe.hp-dm); line = `${risky?'⚡ Riskant':'⚔️ Angriff'} (${r} vs ${foe.vtd}) ✅ → <strong>${dm} Schaden!</strong>`; }
           else line = `${risky?'⚡ Riskant':'⚔️ Angriff'} (${r} vs ${foe.vtd}) ❌ Verfehlt!`;
         }
         if (foe.hp <= 0) {
-          st.over = true; addXp(40); setRelation("Elena & Marko", "😠 Feindselig", "text-rose-400", "Du hast Marko niedergeschlagen.");
-          st.logs.push(line + " 🏆 Marko weicht zurück (+40 XP)!");
-          box.querySelector("#tf-btns").innerHTML = `<span class="text-emerald-400 font-bold">✓ Kampf-Tutorial abgeschlossen!</span>`; draw(); return;
+          st.over = true; addXp(40);
+          st.logs.push(line + ` 🏆 ${foe.name} weicht zurück (+40 XP)!`);
+          addChatMessage("narrator", "🏆 Kampf beendet", `<strong>${foe.name}</strong> gibt auf und zieht sich zurück (+40 XP)!`);
+          box.querySelector("#tf-btns").innerHTML = `<span class="text-emerald-400 font-bold">✓ Kampf gewonnen!</span>`;
+          if (onEndCallback) onEndCallback("won"); draw(); return;
         }
         const br = d(10)+d(10)+foe.atk, pv = PLAYER.vtd + (def?4:0) - (risky?2:0);
         if (br >= pv) { const dl = Math.max(1, (def?2:4) - PLAYER.rw); PLAYER.hp = Math.max(2, PLAYER.hp-dl); line += ` · 💥 Gegenschlag: −${dl} HP`; }
@@ -672,18 +647,18 @@
       const map = activeMap(), node = map.nodes.find(n => n.id === map.current);
       const secretHtml = rollRareSecret(node, map);
       if (GAME_PHASE !== "floor1") {
-        const realHint = PLAYER.realPlaces.length ? `<br/>• <strong>Bekannte Umgebung:</strong> Du erkennst noch die Grundrisse von <em>${PLAYER.realPlaces.slice(0,3).map(x=>x.name).join(", ")}</em> — alles Überdachte ist wie wegrasiert.` : "";
+        const realHint = PLAYER.realPlaces.length ? `<br/>• <strong>Echte Umgebung:</strong> Du erkennst noch die Trümmer von <em>${PLAYER.realPlaces.slice(0,3).map(x=>x.name).join(", ")}</em>.` : "";
         return `<strong>🔍 Genau umgesehen bei „${node.label}“:</strong><br/>• ${node.desc}${realHint}${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
       }
-      if (node.type === "saferoom") return `<strong>🔍 ${node.label}:</strong><br/>• Grünes System-Terminal (14,2 % Rest-Menschheit), Werkbank, Feldbetten und dein <strong>Game Guide</strong> am Tisch.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
-      if (node.id === "E2") return `<strong>🔍 Pilz-Gärtnerei:</strong><br/>• Kniehoher Nebel, gelb leuchtende <strong>brennbare Sporen-Wolken</strong>, brüchige Glas-Brutkästen und raschelnde Kobolde.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
-      if (node.id === "E3") return `<strong>🔍 Kegelbahn-Korridor:</strong><br/>• Spiegelglatte geölte Bahnen, schwere Bowlingkugeln und ein offener Starkstrom-Kasten neben Bahn 4.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
+      if (node.type === "saferoom") return `<strong>🔍 ${node.label}:</strong><br/>• Grünes System-Terminal (14,2 % Rest-Menschheit), Werkbank, Feldbetten und dein <strong>Game Guide</strong>.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
+      if (node.id === "E2") return `<strong>🔍 Pilz-Gärtnerei:</strong><br/>• Kniehoher Nebel, gelb leuchtende <strong>brennbare Sporen-Wolken</strong>, brüchige Glas-Brutkästen und eine <strong>verschlossene Metallkiste</strong>.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
+      if (node.id === "E3") return `<strong>🔍 Kegelbahn-Korridor:</strong><br/>• Spiegelglatte geölte Bahnen, schwere Bowlingkugeln und ein offener Starkstrom-Kasten.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
       return `<strong>🔍 ${node.label}:</strong><br/>• Graue Hohlblock-Wände, tropfende Deckenrohre, Stahlkisten als Deckung.${secretHtml}<br/><span class="text-slate-400">Was tust du?</span>`;
     }
 
     async function handlePlayerChat(userText) {
       const txt = userText.trim(); if (!txt) return;
-      if (GAME_PHASE === "surface_init") { completeProlog(txt.split(/[,.\-]/)[0].trim().slice(0,22)||"Christian", "Überlebender", "", txt, "", ""); return; }
+      if (GAME_PHASE === "surface_init") { completeProlog(txt.split(/[,.\-]/)[0].trim().slice(0,22)||"Überlebender", "Alltags-Überlebender", "", txt, "", ""); return; }
       addChatMessage("user", `🧑 ${PLAYER.name}`, txt);
       const map = activeMap(), curNode = map.nodes.find(n => n.id === map.current);
       if (GAME_PHASE === "surface_explore" && /treppe|runter|hinab|abstieg/i.test(txt)) { descendToFloor1(); return; }
@@ -693,7 +668,7 @@
         document.getElementById("chat-feed").appendChild(th);
         try {
           const osmList = PLAYER.realPlaces.map(x=>x.name).join(", ");
-          const sys = `Du bist der deutsche Spielleiter + zynische System-KI für ein Dungeon-Crawler-Carl-RPG (knapp 3-5 Sätze, immer konkret beschreiben was man sieht, NIEMALS für den Spieler handeln, Ende "Was tust du?"). Spieler: ${PLAYER.name} (${PLAYER.role}, Begleiter: ${PLAYER.companion||'keiner'}). Phase: ${GAME_PHASE}. Aktueller Ort: "${curNode.label}" (${curNode.desc}). Echte reale Orte in der Nähe: ${osmList || 'unbekannt'}.`;
+          const sys = `Du bist der deutsche Spielleiter + zynische System-KI für ein Dungeon-Crawler-Carl-RPG mit Splittermond-Proben (knapp 3-5 Sätze, konkret beschreiben was man sieht, NIEMALS für den Spieler handeln, Ende "Was tust du?"). Spieler: ${PLAYER.name} (${PLAYER.role}, Begleiter: ${PLAYER.companion||'keiner'}). Phase: ${GAME_PHASE}. Aktueller Ort: "${curNode.label}" (${curNode.desc}). Echte Orte nahebei: ${osmList || 'unbekannt'}.`;
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`, {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: CHAT_HISTORY.slice(-8).map(m=>({role:m.role,parts:[{text:m.text}]})) })
@@ -707,7 +682,7 @@
       const low = txt.toLowerCase();
       const rep = /umseh|schau|such|blick|besonder/.test(low)
         ? describeCurrentLocation()
-        : `Du handelst bei <strong>${curNode.label}</strong> (<em>„${txt}“</em>). Klicke <strong>👀 Genau umsehen</strong> für Details oder nutze die <strong>🗺️ Karte</strong> rechts!<br/><span class="text-slate-400">Was tust du?</span>`;
+        : `Du handelst bei <strong>${curNode.label}</strong> (<em>„${txt}“</em>). Klicke <strong>👀 Genau umsehen</strong> oder nutze die Aktions- &amp; Proben-Tasten rechts auf der Karte!<br/><span class="text-slate-400">Was tust du?</span>`;
       addChatMessage("narrator", `🎙️ Erzähler · ${curNode.label}`, rep, true);
     }
 
@@ -743,6 +718,10 @@
         ? RELATIONS.map(r => `<div class="flex justify-between py-0.5 border-b border-[#223047]/60"><span><strong>${r.name}</strong> <span class="text-slate-400">(${r.detail})</span></span><span class="${r.tone} font-semibold">${r.status}</span></div>`).join("")
         : "Noch niemandem begegnet.";
 
+      // Attribute & Splittermond-Fertigkeiten anzeigen
+      document.getElementById("attr-grid").innerHTML = Object.entries(PLAYER.attr).map(([k,v]) => `<div class="p-1.5 rounded bg-[#121a28] border border-[#24334b]"><div class="text-[9px] text-slate-400">${k}</div><div class="font-bold text-white">${v}</div></div>`).join("");
+      document.getElementById("skill-grid").innerHTML = Object.values(PLAYER.skills).map(s => `<div class="p-1.5 rounded bg-[#121a28] border border-[#24334b] flex justify-between"><span>${s.name}</span><span class="font-mono text-sky-400 font-bold">+${PLAYER.attr[s.attr]+s.val}</span></div>`).join("");
+
       const inSafeRoom = GAME_PHASE === "floor1" && cur && cur.type === "saferoom";
       const gBtn = document.getElementById("tab-guide-btn");
       if (inSafeRoom) gBtn.classList.remove("hidden");
@@ -765,12 +744,12 @@
       document.getElementById("viewer-ticker").textContent = VIEWER.ticker;
     }
 
-    // === MAP RENDERING ===
+    // === MAP ENGINE ===
     function expandFrontier(node) {
       if (node.type !== "unknown") return 0;
       node.label = node.label.replace(/^\?\s*/, "");
       const r = Math.random();
-      if (r < 0.58) { node.type="danger"; node.grind=true; node.img="assets/korridor.jpg"; node.desc="Neuer Ebene-1-Sektor mit aktivem Boss → GRINDBAR!"; }
+      if (r < 0.58) { node.type="danger"; node.grind=true; node.lockedChest = Math.random() < 0.45; node.img="assets/korridor.jpg"; node.desc="Neuer Ebene-1-Sektor mit aktivem Boss → GRINDBAR!"; }
       else if (r < 0.78) { node.type="clear"; node.grind=false; node.desc="Sicherer Verbindungskorridor ohne Boss."; }
       else { node.type="saferoom"; node.grind=false; node.desc="Entdeckter Safe Room! Hier kannst du heilen & den Game Guide fragen."; }
       const cands = DIRS.slice(0,4).sort(()=>Math.random()-0.5).concat(DIRS.slice(4).sort(()=>Math.random()-0.5));
@@ -846,7 +825,7 @@
         if (isCur) out += `<rect x="${n.x-21}" y="${n.y-19}" width="42" height="38" rx="6" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.6"/>`;
         else if (isSel) out += `<rect x="${n.x-20}" y="${n.y-18}" width="40" height="36" rx="6" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-width="1.6"/>`;
         else if (onR) out += `<rect x="${n.x-19}" y="${n.y-17}" width="38" height="34" rx="5" fill="none" stroke="#f59e0b" stroke-dasharray="3 2"/>`;
-        const icons = { saferoom:"🛡️", danger:"⚔️", stairs:"🪜", loot:"💼", npc:"🗣️", pet:"🐕", secret:"🗝️", unknown:"?", clear:"📍" };
+        const icons = { saferoom:"🛡️", danger:"⚔️", stairs:"🪜", loot:"🔒", npc:"🗣️", pet:"🐾", secret:"🗝️", unknown:"?", clear:"📍" };
         out += `<rect x="${n.x-14}" y="${n.y-13}" width="28" height="26" rx="${n.type==='unknown'?6:3}" fill="#090d14" stroke="${wall}" stroke-width="2.2" ${n.type==='unknown'?'stroke-dasharray="4 3"':''}/><text x="${n.x}" y="${n.y+4}" text-anchor="middle" fill="${wall}" font-size="11" font-weight="bold">${icons[n.type]||'●'}</text>`;
         if (isCur) out += `<circle cx="${n.x+14}" cy="${n.y-12}" r="4" fill="#38bdf8" stroke="#090d14" stroke-width="1.4"/>`;
         const lw = Math.max(48, n.label.length*4.9+10);
@@ -872,26 +851,45 @@
       if (sel.id === map.current) {
         if (GAME_PHASE === "surface_explore") {
           if (sel.id === "S5") actHtml = `<button id="btn-go-e1" class="w-full game-btn py-2 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🪜 Die leuchtende Treppe in Ebene 1 hinabsteigen!</button>`;
-          else if (sel.id === "S2" && !sel.searched) actHtml = `<button id="btn-s-loot" class="game-btn px-3 py-1.5 rounded bg-sky-400 text-[#071320] font-bold text-[11px] cursor-pointer">🔎 Fahrzeuge &amp; Koffer durchsuchen</button>`;
-          else if (sel.id === "S4" && !sel.searched) actHtml = `<button id="btn-s-pet" class="game-btn px-3 py-1.5 rounded bg-emerald-400 text-[#071320] font-bold text-[11px] cursor-pointer">🐕 Tier vorsichtig anlocken</button>`;
-          else if (sel.id === "S3" && !sel.talked) {
-            actHtml = `<div class="p-2 rounded bg-[#121a28] border border-violet-400/50 space-y-1.5">
-              <div class="text-[10px] font-bold text-violet-300 uppercase">🗣️ Dialog: Elena &amp; Marko</div>
+          else if (sel.id === "S2" && !sel.searched) {
+            actHtml = `<div class="p-2 rounded bg-[#121a28] border border-sky-400/50 space-y-1.5">
+              <div class="text-[10px] font-bold text-sky-300 uppercase">🔒 Verschlossener Kofferraum &amp; Alukoffer (Fertigkeitsprobe)</div>
               <div class="flex flex-wrap gap-1.5">
-                <button id="dlg-help" class="game-btn px-2 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">🤝 Freundlich beruhigen</button>
-                <button id="dlg-ignore" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">🚶 Abstand halten</button>
-                <button id="dlg-fight" class="game-btn px-2 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Konflikt provozieren (Kampf-Tutorial)</button>
+                <button id="btn-pick-lock" class="game-btn px-2 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">🔓 Schloss knacken (GES · MW 14)</button>
+                <button id="btn-force-open" class="game-btn px-2 py-1 rounded bg-amber-400 text-[#071320] font-bold text-[10px] cursor-pointer">💪 Aufbrechen (STR · MW 13 · laut)</button>
+              </div></div>`;
+          } else if (sel.id === "S4" && !sel.resolved) {
+            actHtml = `<div class="p-2 rounded bg-[#121a28] border border-emerald-400/50 space-y-1.5">
+              <div class="text-[10px] font-bold text-emerald-300 uppercase">🐾 Begegnung: Namenloser ${ACTIVE_STRAY.kind}</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="pet-tame" class="game-btn px-2 py-1 rounded bg-emerald-400 text-[#071320] font-bold text-[10px] cursor-pointer">🤝 Anlocken (CHA · MW 14)</button>
+                <button id="pet-sneak" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">👤 Wegschleichen (GES)</button>
+                <button id="pet-flee" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">🏃 Wegrennen (Flucht)</button>
+                <button id="pet-fight" class="game-btn px-2 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Angriff</button>
+              </div></div>`;
+          } else if (sel.id === "S3" && !sel.resolved) {
+            actHtml = `<div class="p-2 rounded bg-[#121a28] border border-violet-400/50 space-y-1.5">
+              <div class="text-[10px] font-bold text-violet-300 uppercase">🗣️ Begegnung: Elena &amp; Marko</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button id="dlg-persuade" class="game-btn px-2 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">🗣️ Beruhigen (CHA · MW 14)</button>
+                <button id="dlg-sneak" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">👤 Vorbeischleichen (GES)</button>
+                <button id="dlg-flee" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">🏃 Zurückziehen</button>
+                <button id="dlg-fight" class="game-btn px-2 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Konflikt / Kampf</button>
               </div></div>`;
           }
         } else {
           if (sel.type === "saferoom") actHtml = `<div class="p-2 rounded bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-between gap-2"><span class="text-emerald-300 text-[11px]">🛡️ Safe Room — kostenlos heilen &amp; Guide aktiv!</span><button id="rest-btn" class="game-btn px-2.5 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">💤 Ausruhen (−30 Min.)</button></div>`;
           else if (sel.type === "secret" && !sel.searched) actHtml = `<button id="btn-sec-loot" class="game-btn px-3 py-1.5 rounded bg-amber-400 text-[#071320] font-bold text-[11px] cursor-pointer">🗝️ Geheime Dungeon-Truhe öffnen!</button>`;
-          else if (sel.grind) actHtml = `<div class="p-2 rounded bg-[#121a28] border border-rose-500/40 flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-1.5"><select id="grind-time" class="px-1.5 py-1 rounded bg-[#090d14] border border-[#283852] text-[11px] text-white"><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="60" selected>60 Min.</option></select><button id="btn-grind" class="game-btn px-2.5 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">⚔️ Grinden</button></div><button id="btn-boss" class="game-btn px-2.5 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">💀 Konfrontiere den Boss</button></div>`;
+          else if (sel.grind) {
+            const chestBtn = sel.lockedChest ? `<div class="flex flex-wrap gap-1.5 pt-1 border-t border-[#24334b]"><span class="text-[10px] text-amber-300 self-center">🔒 Verschlossene Kiste:</span><button id="e1-pick" class="px-2 py-0.5 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">🔓 Knacken (GES)</button><button id="e1-force" class="px-2 py-0.5 rounded bg-amber-400 text-[#071320] font-bold text-[10px] cursor-pointer">💪 Aufbrechen (STR)</button></div>` : "";
+            actHtml = `<div class="p-2 rounded bg-[#121a28] border border-rose-500/40 space-y-1.5"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-1.5"><select id="grind-time" class="px-1.5 py-1 rounded bg-[#090d14] border border-[#283852] text-[11px] text-white"><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="60" selected>60 Min.</option></select><button id="btn-grind" class="game-btn px-2.5 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">⚔️ Grinden</button></div><button id="btn-boss" class="game-btn px-2.5 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">💀 Konfrontiere den Boss</button></div>${chestBtn}</div>`;
+          }
         }
       }
 
       info.innerHTML = `<div class="flex items-center justify-between"><strong class="text-white">${sel.id}: ${sel.label}</strong><span class="text-[10px] text-slate-400">${sel.id===map.current?'📍 Standort':'🎯 Ziel'}</span></div><div class="text-slate-300">${sel.desc}</div>${actHtml}${routeHtml}`;
 
+      // === HANDLERS ===
       document.getElementById("walk-btn")?.addEventListener("click", () => {
         const fromLbl = byId[map.current].label;
         map.current = sel.id; map.remainingSec -= route.totalMin * 60;
@@ -904,22 +902,108 @@
       });
 
       document.getElementById("btn-go-e1")?.addEventListener("click", descendToFloor1);
-      document.getElementById("btn-s-loot")?.addEventListener("click", () => {
-        sel.searched = true; PLAYER.atk++; PLAYER.rw++; PLAYER.bag.push("🔧 Schwere Brechstange (+1 ATK) & Arbeitsjacke (+1 RW)");
-        syncHeader(); renderMap(sel.id);
-        addChatMessage("narrator", "💼 Alltags-Ausrüstung gefunden!", `Zwischen den Trümmern bei <strong>${sel.label}</strong> sicherst du dir eine <strong>schwere Brechstange (+1 ATK)</strong> und eine robuste <strong>Arbeitsjacke (+1 RW)</strong>!${rollRareSecret(sel, map)}`, true);
+
+      // Schlösser knacken / Aufbrechen (Oberfläche S2)
+      const resolveSurfaceLock = (skillKey, mw) => {
+        const chk = rollSkillCheck(skillKey, mw);
+        sel.searched = true;
+        if (chk.ok) {
+          PLAYER.atk++; PLAYER.rw++; PLAYER.bag.push("🔧 Schwere Brechstange (+1 ATK) & Arbeitsjacke (+1 RW)");
+          syncHeader(); renderMap(sel.id);
+          addChatMessage("narrator", "🔓 Geöffnet!", `${chk.badge}<br/>Der Kofferraum springt auf! Du sicherst eine <strong>Brechstange (+1 ATK)</strong> und eine <strong>Arbeitsjacke (+1 RW)</strong>.${rollRareSecret(sel, map)}`, true);
+        } else {
+          if (skillKey === "kraft") { PLAYER.hp = Math.max(2, PLAYER.hp - 2); }
+          syncHeader(); renderMap(sel.id);
+          addChatMessage("narrator", "🔒 Fehlgeschlagen!", `${chk.badge}<br/>${skillKey==='kraft' ? 'Das Metall rutscht ab — du schrammst dir die Hand auf (−2 HP), das Schloss verklemmt komplett!' : 'Der improvisierte Dietrich bricht ab — der Koffer bleibt zu.'}`, true);
+        }
+      };
+      document.getElementById("btn-pick-lock")?.addEventListener("click", () => resolveSurfaceLock("schloss", 14));
+      document.getElementById("btn-force-open")?.addEventListener("click", () => resolveSurfaceLock("kraft", 13));
+
+      // Namenloses Tier (Splittermond CHA-Probe: Vertrauen + selbst benennen / Wegrennen / Angriff!)
+      document.getElementById("pet-tame")?.addEventListener("click", () => {
+        const chk = rollSkillCheck("tier", 14);
+        sel.resolved = true;
+        if (chk.ok) {
+          info.innerHTML = `<div class="p-2.5 rounded bg-emerald-500/15 border border-emerald-400/60 space-y-2">
+            <div class="text-emerald-300 font-bold">🐾 Vertrauen gewonnen! (${chk.total} vs. MW 14)</div>
+            <div class="text-[11px] text-slate-200">Der ${ACTIVE_STRAY.kind} hat keine Marke — <strong>wie willst du dein neues Haustier nennen?</strong></div>
+            <div class="flex gap-1.5"><input id="pet-name-inp" type="text" placeholder="Name für dein Tier (z. B. Rex, Luna...)" class="flex-1 px-2 py-1 rounded bg-[#090d14] border border-[#283852] text-white text-[11px]"/><button id="pet-name-save" class="game-btn px-2.5 py-1 rounded bg-emerald-400 text-[#071320] font-bold text-[10px] cursor-pointer">Benennen</button></div>
+          </div>`;
+          addChatMessage("narrator", "🐾 Tierführung geglückt!", `${chk.badge}<br/>Der <strong>${ACTIVE_STRAY.kind}</strong> fasst Vertrauen und trottet vorsichtig an deine Seite — er trägt keine Marke. Gib ihm rechts einen Namen!`, true);
+          document.getElementById("pet-name-save").addEventListener("click", () => {
+            const pName = document.getElementById("pet-name-inp").value.trim() || "Streuner";
+            PLAYER.companion = pName; PLAYER.atk++;
+            setRelation(`${pName} (${ACTIVE_STRAY.kind})`, "💚 Treuer Begleiter", "text-emerald-400", "Selbst benannt (+1 Kampf-Synergie)!");
+            document.getElementById("hdr-name").innerHTML = `${PLAYER.name} <span class="text-xs font-normal text-slate-400">· ${PLAYER.role} &amp; ${pName}</span>`;
+            addComicPanel("assets/christian.jpg", `NEUER BEGLEITER · ${pName.toUpperCase()}`, `${PLAYER.name}: „Ich nenne dich ${pName}.“`, `${pName} weicht dir nicht von der Seite.`);
+            syncHeader(); renderMap(sel.id);
+            addChatMessage("narrator", "💚 Begleiter benannt!", `<strong>${pName}</strong> spitzt die Ohren, als du den Namen rufst, und bleibt treu an deiner Seite (+1 ATK)!`);
+          });
+        } else if (chk.total >= 11) {
+          renderMap(sel.id);
+          addChatMessage("narrator", "🐾 Tier geflohen", `${chk.badge}<br/>Der verängstigte <strong>${ACTIVE_STRAY.kind}</strong> schreckt vor deiner Bewegung zurück und jagt zwischen die Trümmer davon.`, true);
+        } else {
+          addChatMessage("narrator", "🐾 Tier greift an!", `${chk.badge}<br/>In purer Panik fletscht der <strong>${ACTIVE_STRAY.kind}</strong> die Zähne und stürzt auf dich los!`, true);
+          startEncounterFight(info, { name: `Verängstigter ${ACTIVE_STRAY.kind}`, hp: 14, maxHp: 14, vtd: 12, atk: 4 }, () => renderMap(sel.id));
+        }
       });
-      document.getElementById("btn-s-pet")?.addEventListener("click", () => {
-        sel.searched = true; if (!PLAYER.companion) PLAYER.companion = "Streuner Benni";
-        setRelation(PLAYER.companion, "💚 Treuer Begleiter", "text-emerald-400", "Folgt dir freiwillig!");
-        PLAYER.atk++;
-        addComicPanel("assets/christian.jpg", "NEUER BEGLEITER", `${PLAYER.name}: „Komm mit, Kleiner.“`, `${PLAYER.companion} schließt sich an!`);
-        syncHeader(); renderMap(sel.id);
-        addChatMessage("narrator", "🐕 Begleiter gefunden!", `Der zitternde Hund fasst Vertrauen und trottet direkt an deine Seite (<strong>${PLAYER.companion}</strong> · +1 Kampf-Synergie)!`, true);
+      document.getElementById("pet-sneak")?.addEventListener("click", () => {
+        const chk = rollSkillCheck("schleich", 13); sel.resolved = true; renderMap(sel.id);
+        addChatMessage("narrator", "👤 Schleichen", `${chk.badge}<br/>${chk.ok ? 'Lautlos ziehst du dich zurück, ohne das Tier weiter aufzuscheuchen.' : 'Ein Stein knackt unter deinem Stiefel — das Tier jagt verschreckt davon!'}`, true);
       });
-      document.getElementById("dlg-help")?.addEventListener("click", () => { sel.talked=true; PLAYER.potions++; PLAYER.bag.push("🧪 1× Verband von Elena"); setRelation("Elena & Marko","😊 Freundlich","text-emerald-400","Vertrauen dir!"); syncHeader(); renderMap(sel.id); addChatMessage("narrator","🗣️ Dialog · Elena & Marko",`Elena atmet auf: <em>„Danke… nimm diesen Verband — wir sehen uns unten!“</em> (+1 Heilung · <strong>😊 Freundlich</strong>).`, true); });
-      document.getElementById("dlg-ignore")?.addEventListener("click", () => { sel.talked=true; setRelation("Elena & Marko","😐 Distanziert","text-slate-400","Du hast dich rausgehalten."); syncHeader(); renderMap(sel.id); addChatMessage("narrator","🎙️ Erzähler",`Du hältst Abstand und gehst weiter. (Einstellung: <strong>😐 Distanziert</strong>).`, true); });
-      document.getElementById("dlg-fight")?.addEventListener("click", () => { sel.talked=true; startSurfaceTutorialFight(info); });
+      document.getElementById("pet-flee")?.addEventListener("click", () => {
+        const chk = rollSkillCheck("flucht", 12); sel.resolved = true; renderMap(sel.id);
+        addChatMessage("narrator", "🏃 Rückzug", `${chk.badge}<br/>Du ziehst dich rasch aus der Gefahrenzone zurück.`, true);
+      });
+      document.getElementById("pet-fight")?.addEventListener("click", () => {
+        sel.resolved = true;
+        startEncounterFight(info, { name: `Aufgeschreckter ${ACTIVE_STRAY.kind}`, hp: 14, maxHp: 14, vtd: 12, atk: 4 }, () => renderMap(sel.id));
+      });
+
+      // Überlebende (Elena & Marko: Überreden CHA / Schleichen / Flucht / Kampf)
+      document.getElementById("dlg-persuade")?.addEventListener("click", () => {
+        const chk = rollSkillCheck("reden", 14); sel.resolved = true;
+        if (chk.ok) {
+          PLAYER.potions++; PLAYER.bag.push("🧪 1× Verband von Elena");
+          setRelation("Elena & Marko", "😊 Freundlich", "text-emerald-400", "Vertrauen dir!");
+          syncHeader(); renderMap(sel.id);
+          addChatMessage("narrator", "🗣️ Überreden geglückt!", `${chk.badge}<br/>Elena atmet auf und senkt Markos Arm: <em>„Danke… nimm diesen Verband — wir sehen uns unten!“</em>`, true);
+        } else if (chk.total >= 11) {
+          setRelation("Elena & Marko", "😐 Misstrauisch", "text-amber-400", "Gehen auf Abstand.");
+          renderMap(sel.id);
+          addChatMessage("narrator", "🗣️ Misstrauen", `${chk.badge}<br/>Marko schüttelt den Kopf: <em>„Bleib auf deiner Seite, Fremder.“</em> Beide weichen in die Dunkelheit zurück.`, true);
+        } else {
+          setRelation("Elena & Marko", "😠 Feindselig", "text-rose-400", "Eskaliert!");
+          addChatMessage("narrator", "⚔️ Gespräch eskaliert!", `${chk.badge}<br/>Deine Worte machen Marko nur noch panischer — er reißt die Eisenstange hoch!`, true);
+          startEncounterFight(info, { name: "Panischer Marko", hp: 18, maxHp: 18, vtd: 12, atk: 4 }, () => renderMap(sel.id));
+        }
+      });
+      document.getElementById("dlg-sneak")?.addEventListener("click", () => {
+        const chk = rollSkillCheck("schleich", 13); sel.resolved = true; renderMap(sel.id);
+        addChatMessage("narrator", "👤 Vorbeischleichen", `${chk.badge}<br/>${chk.ok ? 'Unbemerkt schleichst du im Schatten an Elena &amp; Marko vorbei.' : 'Sie bemerken dich, rufen dir misstrauisch hinterher, bleiben aber zurück.'}`, true);
+      });
+      document.getElementById("dlg-flee")?.addEventListener("click", () => {
+        const chk = rollSkillCheck("flucht", 12); sel.resolved = true; renderMap(sel.id);
+        addChatMessage("narrator", "🏃 Zurückziehen", `${chk.badge}<br/>Du hältst sicher Abstand und lässt sie hinter dir.`, true);
+      });
+      document.getElementById("dlg-fight")?.addEventListener("click", () => {
+        sel.resolved = true;
+        startEncounterFight(info, { name: "Panischer Marko", hp: 18, maxHp: 18, vtd: 12, atk: 4 }, (res) => {
+          setRelation("Elena & Marko", res==="won"?"😠 Besiegt / Feindselig":"😐 Geflohen", "text-rose-400", "Konflikt an der Oberfläche.");
+          renderMap(sel.id);
+        });
+      });
+
+      // Ebene 1: Verschlossene Kiste knacken / aufbrechen
+      const resolveE1Chest = (sk, mw) => {
+        const chk = rollSkillCheck(sk, mw); sel.lockedChest = false;
+        if (chk.ok) { PLAYER.gold += 30; PLAYER.boxes++; syncHeader(); renderMap(sel.id); addChatMessage("system-ai", "🔓 Kiste geknackt!", `${chk.badge}<br/>Innen funkeln <strong>+30 Gold &amp; +1 Bronze-Lootbox</strong>!`, true); }
+        else { if(sk==="kraft") PLAYER.hp = Math.max(2, PLAYER.hp-3); syncHeader(); renderMap(sel.id); addChatMessage("narrator", "🔒 Fehlgeschlagen!", `${chk.badge}<br/>${sk==='kraft'?'Eine kleine Nadel-Falle schnappt zu (−3 HP)!':'Das Schloss klemmt endgültig.'}`, true); }
+      };
+      document.getElementById("e1-pick")?.addEventListener("click", () => resolveE1Chest("schloss", 14));
+      document.getElementById("e1-force")?.addEventListener("click", () => resolveE1Chest("kraft", 14));
+
       document.getElementById("btn-sec-loot")?.addEventListener("click", () => { sel.searched=true; PLAYER.gold+=50; PLAYER.boxes++; syncHeader(); renderMap(sel.id); addChatMessage("system-ai","🗝️ GEHEIME TRUHE!",`+50 Gold &amp; +1 seltene Lootbox!`, true); });
       document.getElementById("rest-btn")?.addEventListener("click", () => { map.remainingSec-=30*60; PLAYER.hp=PLAYER.maxHp; PLAYER.mp=PLAYER.maxMp; updateViews(-10,"💤 Ausgeruht (−10 Views)."); syncHeader(); addChatMessage("narrator","🛡️ Safe Room",`30 Min. Ruhe — HP &amp; MP wieder bei <strong>100 %</strong>!`, true); });
       document.getElementById("btn-grind")?.addEventListener("click", () => {
@@ -949,8 +1033,8 @@
         const turn = (k, txt) => {
           if (st.over) return;
           let pm="", riskyOpen=false;
-          if (k==="analyze"){ b.analyzed=true; pm="🔍 Schwachstelle aufgedeckt!"; updateViews(15); }
-          else if (k==="item"){ if(PLAYER.potions>0){ PLAYER.potions--; PLAYER.hp=Math.min(PLAYER.maxHp,PLAYER.hp+12); pm="🧪 +12 HP!"; } else pm="⚠️ Kein Trank!"; }
+          if (k==="flee") { pm="🚫 Boss-Türen sind verriegelt — aus einem Bosskampf gibt es keine Flucht!"; }
+          else if (k==="analyze"){ b.analyzed=true; pm="🔍 Schwachstelle aufgedeckt!"; updateViews(15); }
           else if (k==="spell"){ if(PLAYER.mp>=8){ PLAYER.mp-=8; b.bound=true; const dm=d(6)+3; b.hp=Math.max(0,b.hp-dm); pm=`🌿 Gefesselt & ${dm} Schaden!`; } else pm="⚠️ Zu wenig MP!"; }
           else if (k==="risky"){ riskyOpen=true; const r=d(10)+d(10)+PLAYER.atk-2; if(r>=b.vtd){ const dm=d(8)+d(6)+6-b.rw; b.hp=Math.max(0,b.hp-dm); updateViews(55); pm=`⚡ <strong>Riskanter Angriff (${r}) ✅:</strong> ${dm} Schaden &amp; 🔥 +55 Views!`; } else { updateViews(10); pm=`⚡ <strong>Riskanter Angriff (${r}) ❌:</strong> Offen für Gegenschlag!`; } }
           else if (k==="free"){ const hw=b.keys.some(w=>(txt||"").toLowerCase().includes(w)); const dm=d(6)+d(6)+(hw?10:4); b.hp=Math.max(0,b.hp-dm); const vg=hw?95:45; updateViews(vg); pm=`✨ Stunt „${txt}“: <strong>${dm} Schaden</strong>${hw?' 🎯 SCHWACHSTELLE!':''} (+${vg} Views)!`; }
@@ -978,11 +1062,11 @@
 
     // === GUIDE, LOOTBOX & CONTROLS ===
     const GUIDE_TXT = {
-      combat: "<strong>⚔️ Kampf:</strong> <code>2W10 + ATK</code> gegen Gegner-VTD. Mit 🔍 Analyse siehst du Stats &amp; Schwachstellen.",
-      wounds: "<strong>🩸 Wundstufen:</strong> Weniger HP = Abzüge. Im Safe Room heilst du kostenlos voll.",
-      map: "<strong>🗺️ Karte &amp; Geheimnisse:</strong> Neue <code>?</code>-Gänge erweitern die Karte. Ab Ebene 1 kannst du selten geheime Truhen oder Geheimgänge finden!",
+      checks: "<strong>🎲 Fertigkeitsproben (Splittermond-Stil):</strong> Du würfelst <code>2W10 + Attribut + Fertigkeit</code> gegen den Mindestwert (MW). Alle 3 Punkte drüber = +1 Erfolgsgrad (EG). 19–20 = Kritischer Triumph, 2–3 = Patzer!",
+      combat: "<strong>⚔️ Kampf &amp; Flucht:</strong> Angriff = <code>2W10 + ATK vs. VTD</code>. Aus normalen Begegnungen kannst du jederzeit über <strong>🏃 Flucht</strong> oder <strong>👤 Schleichen</strong> entkommen (nur Boss-Türen sind verriegelt!).",
+      locks: "<strong>🔓 Schlösser &amp; Türen:</strong> Verschlossene Koffer, Kisten &amp; Türen kannst du leise mit <strong>🔓 Schlösser knacken (GES)</strong> oder laut mit <strong>💪 Aufbrechen (STR)</strong> öffnen.",
       views: "<strong>👁️ Zuschauer:</strong> Risiko &amp; Bosse bringen bessere Fan-Boxen (250 / 1.000 / 5.000 / 25.000 Views).",
-      stunts: "<strong>⚡ Riskante Angriffe &amp; Stunts:</strong> Nur im Kampf verfügbar — schwerer zu treffen (−2), aber deutlich mehr Schaden &amp; Zuschauer!",
+      stunts: "<strong>⚡ Riskante Angriffe:</strong> Nur im Kampf verfügbar — −2 Trefferchance &amp; −2 eigene VTD, aber massiver Schaden &amp; Zuschauer-Schub!",
       stasis: "<strong>⏳ Stasis:</strong> Erst in den letzten 6 Stunden einer Ebene entfällt die Stasis beim Abstieg."
     };
     document.querySelectorAll(".guide-q").forEach(b => b.addEventListener("click", () => {
@@ -993,7 +1077,7 @@
     document.getElementById("btn-open-box").addEventListener("click", () => {
       if (PLAYER.boxes <= 0) { document.getElementById("box-result").textContent = "Keine Boxen übrig!"; return; }
       PLAYER.boxes--;
-      const pick = [{ t:"🛡️ Verstärkte Weste (+1 RW!)", fn:()=>{ PLAYER.rw++; } }, { t:"🔫 Hand-Nagler (+1 ATK!)", fn:()=>{ PLAYER.atk++; } }, { t:"🧪 2× Heiltrank & +25 Gold!", fn:()=>{ PLAYER.potions+=2; PLAYER.gold+=25; } }][d(3)-1];
+      const pick = [{ t:"🛡️ Verstärkte Weste (+1 RW!)", fn:()=>{ PLAYER.rw++; } }, { t:"🔫 Hand-Nagler (+1 ATK!)", fn:()=>{ PLAYER.atk++; } }, { t:"🔓 Dietrich-Set (+2 Schlösser!)", fn:()=>{ PLAYER.skills.schloss.val+=2; } }, { t:"🧪 2× Heiltrank & +25 Gold!", fn:()=>{ PLAYER.potions+=2; PLAYER.gold+=25; } }][d(4)-1];
       pick.fn(); PLAYER.bag.push(pick.t); syncHeader();
       document.getElementById("box-result").innerHTML = `<span class="text-amber-300 font-bold">✨ Ausgepackt:</span> ${pick.t}`;
       addChatMessage("system-ai", "🎁 LOOTBOX!", `Ausgepackt: <strong>${pick.t}</strong>`, true);
@@ -1050,11 +1134,11 @@
           <input id="p-name" type="text" placeholder="Dein Name (z. B. Christian)" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
           <input id="p-role" type="text" placeholder="Beruf / Alltag (z. B. Erzieher)" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
         </div>
-        <input id="p-place" type="text" placeholder="Echter Ort / Straße + Stadt (z. B. Hauptwache Frankfurt, Marienplatz München...)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
-        <input id="p-comp" type="text" placeholder="Begleiter / Tier dabei? (optional, z. B. Hund Benni)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
-        <input id="p-look" type="text" placeholder="Aussehen in Worten (optional, für die Graphic Novel)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        <input id="p-place" type="text" placeholder="Echter Ort / Straße + Stadt (z. B. Hauptwache Frankfurt)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        <input id="p-comp" type="text" placeholder="Hast du schon jemanden bei dir? (optional)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        <input id="p-look" type="text" placeholder="Aussehen in Worten (optional, für Comic-Zeichnung)" class="w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
         <div class="flex items-center justify-between gap-2 text-[10px] text-slate-300">
-          <label class="px-2 py-1 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 cursor-pointer">📷 Foto wählen (wird automatisch zum Comic!)<input id="p-photo" type="file" accept="image/*" class="hidden"/></label>
+          <label class="px-2 py-1 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 cursor-pointer">📷 Foto als Charakter-Vorlage (für KI-Comic)<input id="p-photo" type="file" accept="image/*" class="hidden"/></label>
           <span id="p-photo-name" class="text-slate-400 truncate">Kein Foto</span>
         </div>
         <button id="btn-start-story" class="w-full game-btn py-1.5 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🌍 Geschichte an diesem echten Ort starten</button>
@@ -1074,7 +1158,7 @@
       const cp = document.getElementById("p-comp").value.trim();
       const lk = document.getElementById("p-look").value.trim();
       document.getElementById("prolog-form")?.remove();
-      completeProlog(nm || "Christian", rl || "Überlebender", cp, pl || "Nächtliche Straße", lk, uploadedPhotoData);
+      completeProlog(nm || "Überlebender", rl || "Alltags-Überlebender", cp, pl || "Hauptwache Frankfurt", lk, uploadedPhotoData);
     });
   </script>
 </body>
