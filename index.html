@@ -158,6 +158,11 @@
 
         <div id="chat-feed" class="flex-1 overflow-y-auto chat-scroll space-y-2.5 pr-1 text-xs"></div>
 
+        <div id="ai-thinking-bar" class="hidden px-2.5 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/60 flex items-center justify-between gap-2 text-[11px] font-mono text-sky-300">
+          <div class="flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping"></span><span id="ai-thinking-text">🎲 KI-Spielleiter überlegt…</span></div>
+          <span id="ai-thinking-sec" class="text-[10px] text-amber-300 font-bold">0s</span>
+        </div>
+
         <div class="pt-2 border-t border-[#24334b] space-y-1.5">
           <div class="flex gap-1.5">
             <button id="chat-voice" class="game-btn px-2.5 py-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-sm cursor-pointer" title="Spracheingabe">🎤</button>
@@ -783,6 +788,35 @@
       }
     }
 
+    let _thinkTimer = null, _thinkCount = 0;
+    function showThinking(label = "🎲 KI-Spielleiter überlegt…") {
+      _thinkCount++;
+      const bar = document.getElementById("ai-thinking-bar");
+      const txt = document.getElementById("ai-thinking-text");
+      const sec = document.getElementById("ai-thinking-sec");
+      const sendBtn = document.getElementById("chat-send");
+      if (txt) txt.textContent = label;
+      if (sec) sec.textContent = "0s";
+      if (bar) bar.classList.remove("hidden");
+      if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = "⏳ …"; sendBtn.classList.add("opacity-70"); }
+      const feed = document.getElementById("chat-feed");
+      if (feed) feed.scrollTop = feed.scrollHeight;
+      const t0 = Date.now();
+      clearInterval(_thinkTimer);
+      _thinkTimer = setInterval(() => {
+        if (sec) sec.textContent = Math.floor((Date.now() - t0) / 1000) + "s";
+      }, 500);
+    }
+    function hideThinking() {
+      _thinkCount = Math.max(0, _thinkCount - 1);
+      if (_thinkCount > 0) return;
+      clearInterval(_thinkTimer); _thinkTimer = null;
+      const bar = document.getElementById("ai-thinking-bar");
+      const sendBtn = document.getElementById("chat-send");
+      if (bar) bar.classList.add("hidden");
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = "Senden"; sendBtn.classList.remove("opacity-70"); }
+    }
+
     async function callSelectedChatAI(sysPrompt, history, maxOutOverride = null) {
       if (!hasActiveAI()) return null;
       const now = Date.now();
@@ -1245,12 +1279,11 @@
 
       const realSnippet = osmPlaces.length ? `<br/><span class="text-sky-300">📍 Echte Umgebung erkannt:</span> Wo eben noch <strong>${osmPlaces.slice(0, 4).map(x => x.name).join(", ")}</strong> standen, sind jetzt nur noch Trümmer und Staub!` : "";
       if (hasActiveAI()) {
-        const th = document.createElement("div"); th.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2"; th.textContent = "🎙️ KI-Erzähler beschreibt deinen realen Standort…";
-        document.getElementById("chat-feed").appendChild(th);
+        showThinking(`🎙️ KI-Erzähler beschreibt ${p.startPlace}…`);
         const osmStr = osmPlaces.length ? osmPlaces.slice(0, 5).map(x => `${x.name}${x.kind ? ' ('+x.kind+')' : ''}`).join(", ") : "umliegende Geschäfte und Straßen";
         const introSys = `Du bist ein herausragender deutscher Rollenspiel-Erzähler im Stil von Dungeon Crawler Carl (atmosphärisch, bildhaft, sinnlich, filmreif, trocken-realistisch). Beschreibe in 2 kurzen, sehr konkreten Absätzen den Moment unmittelbar nach dem lautlosen Einsturz aller Gebäude an dem echten Ort "${p.startPlace}" (echte Läden/Orte in der Nähe: ${osmStr}). Hauptfigur: ${p.name} (${p.role}${p.companion ? ', begleitet von '+p.companion : ''}). Nutze dein reales Ortswissen über "${p.startPlace}" (Straßenbild, Geräusche, Gerüche, Staub, flackernde Reklame, konkrete Details zum Interagieren, in der Ferne eine bläulich leuchtende Treppe in den Boden). Handle NIE für den Spieler. Ende mit "Was tust du?".`;
         const aiIntro = await callSelectedChatAI(introSys, [{ role: "user", text: `Starte die Szene an meinem Standort: ${p.startPlace}.` }], 520);
-        th.remove();
+        hideThinking();
         if (aiIntro) {
           addChatMessage("narrator", `🎙️ KI-Erzähler · ${p.startPlace}`, applyAiCommands(aiIntro) + `${realSnippet}<br/><span class="text-[10px] text-amber-300/90">🗺️ Deine Oberflächen-Karte ist aktiv — erkunde die Bereiche oder steige zur Treppe hinab.</span>`, true);
           return;
@@ -1432,8 +1465,7 @@
       if (STATE.phase === "surface_explore" && /treppe|runter|hinab|abstieg/i.test(txt)) { openBorantTerminal(); return; }
 
       if (hasActiveAI()) {
-        const th = document.createElement("div"); th.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2"; th.textContent = "🎲 KI-Spielleiter denkt nach…";
-        document.getElementById("chat-feed").appendChild(th);
+        showThinking("🎲 KI-Spielleiter überlegt & schreibt…");
         try {
           const osmList = p.realPlaces.slice(0,5).map(x=>x.name).join(", ");
           const toneMap = { dcc: "bildhaft, sinnlich, mit trockenem DCC-Galgenhumor", grim: "düster, ernst, atmosphärisches Überlebensdrama", classic: "lebendig, anschaulich, klassischer Pen-&-Paper-SL" };
@@ -1447,14 +1479,14 @@ STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} A
           const maxHist = ECO_MODE ? 5 : 9;
           const hist = STATE.chatLog.slice(-maxHist).map(m => ({ role: m.role === "user" ? "user" : "model", text: m.html.replace(/<[^>]+>/g," ").trim().slice(0, ECO_MODE ? 240 : 480) }));
           const rep = await callSelectedChatAI(sys, hist);
-          th.remove();
+          hideThinking();
           if (rep) {
             if (/umseh|schau|such|blick|besonder/i.test(txt)) { practiceSkill("wahrnehmung", 1); if (STATE.tut) STATE.tut.look = true; syncAll(); }
             addChatMessage("narrator", `🎙️ KI-Spielleiter · ${curNode.label}`, applyAiCommands(rep), true);
             maybeSummarizeChronicle(false);
             return;
           }
-        } catch { th.remove(); }
+        } catch { hideThinking(); }
       }
 
       // Offline-Fallback (erkennt reale Läden & Umsehen!)
@@ -1668,13 +1700,12 @@ STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} A
         const surfaceAudioMap = { S2: "assets/audio/surface_lock.wav", S3: "assets/audio/surface_conflict.wav", S4: "assets/audio/surface_animal.wav", S5: "assets/audio/surface_stairs.wav" };
         const clipUrl = STATE.phase === "surface_explore" ? (surfaceAudioMap[sel.id] || null) : null;
         if (hasActiveAI()) {
-          const th = document.createElement("div"); th.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2"; th.textContent = `🎙️ Beschreibe Ankunft bei ${sel.label}…`;
-          document.getElementById("chat-feed").appendChild(th);
+          showThinking(`🎙️ Beschreibe Ankunft bei ${sel.label}…`);
           const p = STATE.player;
           const osmStr = p.realPlaces.slice(0,4).map(x=>x.name).join(", ");
           const walkSys = `Du bist ein bildhafter deutscher Pen-&-Paper-Erzähler (DCC-Atmosphäre). Beschreibe in 3-5 sinnlichen, konkreten Sätzen die Ankunft von ${p.name} bei "${sel.label}" (Startort: ${p.startPlace}${osmStr?', echte Nähe: '+osmStr:''}, Phase: ${STATE.phase}). Greife unbedingt diese Kernsituation auf: "${sel.desc}". Beschreibe Geräusche, Licht und greifbare Details. Handle NIE für den Spieler. Ende mit "Was tust du?".`;
           const aiWalk = await callSelectedChatAI(walkSys, [{ role: "user", text: `Ich gehe von ${fromLbl} zu ${sel.label} (${route.totalMin} Min.).` }], ECO_MODE ? 200 : 380);
-          th.remove();
+          hideThinking();
           if (aiWalk) {
             addChatMessage("narrator", `🎙️ KI-Erzähler · ${sel.label}`, `<div class="text-[10px] font-mono text-amber-300 mb-1">🚶 ${fromLbl} → ${sel.label} (−${route.totalMin} Min.)</div>` + applyAiCommands(aiWalk), true, clipUrl);
           } else {
@@ -1741,12 +1772,11 @@ STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} A
         const p = STATE.player, leadNpc = STATE.relations[0];
         const npcName = leadNpc ? leadNpc.name : "eine erschöpfte Crawler-Gruppe am Rand des Safe Rooms";
         if (hasActiveAI()) {
-          const th = document.createElement("div"); th.className = "text-[11px] font-mono text-violet-300 animate-pulse px-2"; th.textContent = "💬 Charakter-Szene im Safe Room entsteht…";
-          document.getElementById("chat-feed").appendChild(th);
+          showThinking("💬 Charakter-Szene im Safe Room entsteht…");
           const memCtx = buildMemoryContext();
           const campSys = `Du bist ein tiefgründiger deutscher Rollenspiel-SL (Dungeon Crawler Carl). Schreibe eine ruhige, ernste, atmosphärische Safe-Room-Gesprächsszene (5-7 Sätze) zwischen ${p.name} und ${npcName}. Thema: der Schock über den Weltuntergang, Trauer um Verlorene, unterdrückte Wut auf die Borant Corporation (taktisch leise, weil Kameras/Zuschauer mithören könnten) oder eine moralische Frage zum Überleben. Nutze die bisherigen NPC-Profile & Chronik. Nutze ggf. [NPC:Name|trust:±1|mood:...|note:...] oder [MEM:...]. Handle NIE für den Spieler. Ende mit einer direkten Frage an ${p.name} ("Was antwortest du?").\n${memCtx}`;
           const rep = await callSelectedChatAI(campSys, [{ role: "user", text: "Ich setze mich im Safe Room kurz zu den anderen und suche das Gespräch." }], 460);
-          th.remove();
+          hideThinking();
           if (rep) { addChatMessage("narrator", "💬 Safe Room · Lager-Gespräch", applyAiCommands(rep), true); return; }
         }
         addChatMessage("narrator", "💬 Safe Room · Lager-Gespräch", `Das kalte Neonlicht summt über euch. <strong>${npcName}</strong> starrt schweigend auf den Betonboden und senkt die Stimme, weil irgendwo die Kameradrohnen der Borant Corporation mitlaufen könnten: <em>„Glaubst du wirklich, dass da oben überhaupt noch jemand übrig ist? Oder spielen wir hier unten bloß das Abendprogramm für irgendwelche Aliens?“</em><br/><span class="text-slate-400">Was antwortest du?</span>`, true);
