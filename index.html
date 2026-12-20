@@ -354,6 +354,7 @@
         stray, lockScen, confScen,
         aiTone: "dcc", // dcc | grim | classic
         tut: { look: false, lock: false, social: false, pet: false, gear: false },
+        prologLog: { lock: "", conflict: "", animal: "" },
         surfaceSteps: 0,
         surfaceRandomDone: false,
         reunionDone: false,
@@ -455,6 +456,7 @@
           if (!parsed.confScen) parsed.confScen = init.confScen;
           if (!parsed.aiTone) parsed.aiTone = "dcc";
           if (!parsed.tut) parsed.tut = init.tut;
+          if (!parsed.prologLog) parsed.prologLog = { lock: "", conflict: "", animal: "" };
           STATE = parsed; return true;
         }
       } catch {}
@@ -1031,19 +1033,9 @@
       if (osmPlaces.length > 2) { STATE.surfaceMap.nodes[3].label = `Bei ${osmPlaces[2].name}`.slice(0, 22); STATE.surfaceMap.nodes[3].realDesc = `Nahe „${osmPlaces[2].name}“: ${STATE.stray.desc}`; }
 
       syncAll(); fitAll(); renderMap("S1");
-      const envStr = `${p.startPlace}${osmPlaces.length ? ' near ' + osmPlaces.slice(0,2).map(x=>x.name).join(' and ') : ''}`;
-      let drawnPanel = "assets/hauptwache_prolog.jpg";
-      const imgProf = getFirstProfileFor(["gemini", "openai"]);
-      if (imgProf && (!ECO_MODE || STATE.player.refPhotoDataUrl)) {
-        addChatMessage("narrator", "🎨 Graphic Novel", `Zeichne dein erstes Comic-Panel an <strong>${p.startPlace}</strong>…`);
-        drawnPanel = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while the ground shakes, surrounding buildings crack and collapse into dust, and a glowing blue staircase opens in the pavement ahead`);
-      } else if (!/hauptwache/i.test(p.startPlace)) {
-        drawnPanel = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while the ground shakes and buildings collapse into dust`);
-      }
-      addComicPanel(drawnPanel, `PROLOG · ${p.startPlace.toUpperCase()}`, `${p.name}: „Die ganze Straße bebt…!“`, osmPlaces.length ? `Nahe ${osmPlaces[0].name}` : "Die Welt bricht ein");
 
       const realSnippet = osmPlaces.length ? `<br/><span class="text-sky-300">📍 Echte Umgebung erkannt:</span> Wo eben noch <strong>${osmPlaces.slice(0, 4).map(x => x.name).join(", ")}</strong> standen, sind jetzt nur noch Trümmer und Staub!` : "";
-      addChatMessage("narrator", `🎙️ Erzähler · ${p.startPlace}`, `Der Boden unter <strong>${p.startPlace}</strong> bebt — dann stürzen sämtliche Gebäude um dich herum lautlos ein.${realSnippet}<br/><br/><strong>🗺️ Deine Oberflächen-Karte ist aktiv:</strong> Erkunde die unbekannten Bereiche (auch unterwegs kann jederzeit etwas passieren!) oder lauf zur <strong>🪜 leuchtenden Treppe</strong>.<br/><strong>Was tust du?</strong>`, true);
+      addChatMessage("narrator", `🎙️ Erzähler · ${p.startPlace}`, `Der Boden unter <strong>${p.startPlace}</strong> bebt — dann stürzen sämtliche Gebäude um dich herum lautlos ein.${realSnippet}<br/><br/><strong>🗺️ Deine Oberflächen-Karte ist aktiv:</strong> Erkunde die unbekannten Bereiche (jede Station hat ihre eigene Hörbuch-Vertonung!) oder lauf zur <strong>🪜 leuchtenden Treppe</strong>. Deine erste Graphic-Novel-Seite entsteht als Zusammenfassung direkt nach deinem Abstieg!<br/><strong>Was tust du?</strong>`, true);
     }
 
     function openBorantTerminal() {
@@ -1057,7 +1049,7 @@
       modal.classList.remove("hidden");
     }
 
-    function descendToFloor1() {
+    async function descendToFloor1() {
       if (STATE.phase === "floor1") return;
       document.getElementById("borant-modal").classList.add("hidden");
       STATE.phase = "floor1";
@@ -1081,6 +1073,24 @@
       p.boxes++;
       addItem({ name: "🔍 Analyse-Linse", slot: "acc", vtd: 1, desc: "VTD +1 · Gegner-Scan" });
       updateViews(24, "👁️ Live-Feed startet auf Ebene 1 (+24 Zuschauer)!");
+
+      // === ERSTE GRAPHIC-NOVEL-SEITE ENTSTEHT JETZT NACH DER KI-WAHL ALS PROLOG-ZUSAMMENFASSUNG (4 PANELS!) ===
+      const plog = STATE.prologLog || {};
+      const envStr = `${p.startPlace}${p.realPlaces.length ? ' near ' + p.realPlaces.slice(0,2).map(x=>x.name).join(' and ') : ''}`;
+      let startImg = "assets/hauptwache_prolog.jpg";
+      const imgProf = getFirstProfileFor(["gemini", "openai"]);
+      if (imgProf && (!ECO_MODE || p.refPhotoDataUrl)) {
+        startImg = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while the ground shakes and buildings collapse into dust`);
+      } else if (!/hauptwache/i.test(p.startPlace)) {
+        startImg = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while buildings collapse`);
+      }
+      const conflictCap = plog.conflict || `Du hast den Konflikt um ${STATE.confScen.item} umgangen.`;
+      const animalCap   = plog.animal   || `Du bist dem ${STATE.stray.kind} nicht begegnet.`;
+      const lockCap     = plog.lock     ? ` · ${plog.lock}` : "";
+
+      addComicPanel(startImg, `DEIN ANFANG · ${p.startPlace.toUpperCase()}`, `Das war dein Anfang — gestartet bei ${p.startPlace}.`, p.realPlaces.length ? `Nahe ${p.realPlaces[0].name}` : "Der Kollaps beginnt");
+      addComicPanel("assets/korridor.jpg", `KONFLIKT · ${STATE.confScen.item.toUpperCase()}`, conflictCap + lockCap, "");
+      addComicPanel("assets/christian.jpg", `BEGEGNUNG · ${STATE.stray.kind.toUpperCase()}`, animalCap, "");
       addComicPanel("assets/e1_treppe.jpg", "ABSTIEG · EBENE 1 (72:00:00)", `${p.name}: „Kein Zurück mehr.“`, "🎺 KI: „Willkommen im Dungeon!“", true);
 
       // ECHTE KONSEQUENZ VON DER OBERFLÄCHE: Wiedersehen im Safe Room!
@@ -1109,7 +1119,7 @@
 
       syncAll(); fitAll(); renderMap("E1");
       addChatMessage("system-ai", "🎺 SYSTEM-KI · WILLKOMMEN AUF EBENE 1!",
-        `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir liegt <strong>Safe Room #1-01</strong> (+1 Bronze-Lootbox &amp; <strong>🔍 Analyse-Linse</strong>).<br/>${toneGreet}${scanNote}<br/><span class="text-emerald-300">🎓 Der <strong>Safe-Room Guide</strong> ist jetzt aktiv!</span>${reunionTxt}`, true, "assets/audio/descent_e1.wav");
+        `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir liegt <strong>Safe Room #1-01</strong> (+1 Bronze-Lootbox &amp; <strong>🔍 Analyse-Linse</strong>).<br/>${toneGreet}${scanNote}<br/><span class="text-amber-300">📖 <strong>Seite #01 deiner Graphic Novel</strong> („Dein Anfang“) wurde soeben als Zusammenfassung gezeichnet!</span><br/><span class="text-emerald-300">🎓 Der <strong>Safe-Room Guide</strong> ist jetzt aktiv!</span>${reunionTxt}`, true, "assets/audio/descent_e1.wav");
     }
 
     // === CHAT HANDLER WITH AI-TO-HUD SYNC ===
@@ -1344,7 +1354,9 @@
         if (STATE.phase === "floor1") route.nodes.forEach(id => { const nd = map.nodes.find(x=>x.id===id); if(nd && nd.type==="unknown") added += expandFrontier(nd); });
         if (added > 0) updateViews(20 + d(25), "🗺️ Neuer Korridor entdeckt!");
         syncAll(); centerOn(sel.id); renderMap(sel.id);
-        addChatMessage("narrator", `🎙️ Erzähler · ${sel.label}`, `Du läufst von <strong>${fromLbl}</strong> zu <strong>${sel.label}</strong> (−${route.totalMin} Min.). ${sel.desc}`, true);
+        const surfaceAudioMap = { S2: "assets/audio/surface_lock.wav", S3: "assets/audio/surface_conflict.wav", S4: "assets/audio/surface_animal.wav", S5: "assets/audio/surface_stairs.wav" };
+        const clipUrl = STATE.phase === "surface_explore" ? (surfaceAudioMap[sel.id] || null) : null;
+        addChatMessage("narrator", `🎙️ Erzähler · ${sel.label}`, `Du läufst von <strong>${fromLbl}</strong> zu <strong>${sel.label}</strong> (−${route.totalMin} Min.). ${sel.desc}`, true, clipUrl);
         if (STATE.phase === "surface_explore") {
           STATE.surfaceSteps++;
           if ((!STATE.surfaceRandomDone && (STATE.surfaceSteps >= 2 || Math.random() < 0.65)) || (STATE.surfaceRandomDone && Math.random() < 0.30)) {
@@ -1357,8 +1369,8 @@
       const sLock = (sk, mw) => {
         const c = rollSkillCheck(sk, mw); sel.searched = true; if (STATE.tut) STATE.tut.lock = true;
         const ls = STATE.lockScen;
-        if (c.ok) { addItem(ls.loot1); addItem(ls.loot2); addXp(40); renderMap(sel.id); addChatMessage("narrator",`🔓 ${ls.label} geöffnet!`,`${c.badge}<br/>Du findest <strong>${ls.loot1.name}</strong> (${ls.loot1.desc}) und <strong>${ls.loot2.name}</strong> (${ls.loot2.desc}) — im Charakter-Tab anlegbar! (+40 XP)`, true); }
-        else { if(sk==="kraft") STATE.player.hp=Math.max(2,STATE.player.hp-2); syncAll(); renderMap(sel.id); addChatMessage("narrator","🔒 Fehlgeschlagen!",`${c.badge}<br/>Das Schloss klemmt endgültig${sk==='kraft'?' (−2 HP)':''}.`, true); }
+        if (c.ok) { STATE.prologLog.lock = `${ls.label} erfolgreich geöffnet`; addItem(ls.loot1); addItem(ls.loot2); addXp(40); renderMap(sel.id); addChatMessage("narrator",`🔓 ${ls.label} geöffnet!`,`${c.badge}<br/>Du findest <strong>${ls.loot1.name}</strong> (${ls.loot1.desc}) und <strong>${ls.loot2.name}</strong> (${ls.loot2.desc}) — im Charakter-Tab anlegbar! (+40 XP)`, true); }
+        else { STATE.prologLog.lock = `am Schloss von ${ls.label} gescheitert`; if(sk==="kraft") STATE.player.hp=Math.max(2,STATE.player.hp-2); syncAll(); renderMap(sel.id); addChatMessage("narrator","🔒 Fehlgeschlagen!",`${c.badge}<br/>Das Schloss klemmt endgültig${sk==='kraft'?' (−2 HP)':''}.`, true); }
       };
       document.getElementById("btn-pick")?.addEventListener("click", () => sLock("schloss", 14));
       document.getElementById("btn-force")?.addEventListener("click", () => sLock("kraft", 13));
@@ -1366,32 +1378,34 @@
       document.getElementById("pet-tame")?.addEventListener("click", () => {
         const c = rollSkillCheck("tier", 14); sel.resolved = true; if (STATE.tut) STATE.tut.pet = true;
         if (c.ok) {
-          info.innerHTML = `<div class="p-2.5 rounded bg-emerald-500/15 border border-emerald-400/60 space-y-2"><div class="text-emerald-300 font-bold">🐾 Vertrauen gewonnen!</div><div class="text-[11px]">Wie willst du dein Tier (${STATE.stray.kind}) nennen?</div><div class="flex gap-1.5"><input id="pet-nm" type="text" placeholder="Name..." class="flex-1 px-2 py-1 rounded bg-[#090d14] border border-[#283852] text-white text-[11px]"/><button id="pet-ok" class="game-btn px-2.5 py-1 rounded bg-emerald-400 text-[#071320] font-bold text-[10px] cursor-pointer">Benennen</button></div></div>`;
-          addChatMessage("narrator","🐾 Tierführung geglückt!",`${c.badge}<br/>Der <strong>${STATE.stray.kind}</strong> vertraut dir — gib ihm rechts einen Namen!`, true);
-          document.getElementById("pet-ok").addEventListener("click", () => {
-            const pn = document.getElementById("pet-nm").value.trim() || "Streuner";
-            STATE.player.companion = pn; addXp(45); setRelation(`${pn} (${STATE.stray.kind})`, "💚 Treuer Begleiter", "text-emerald-400", "+1 ATK Synergie!");
-            addComicPanel("assets/christian.jpg", `NEUER BEGLEITER · ${pn.toUpperCase()}`, `${STATE.player.name}: „Ich nenne dich ${pn}.“`, `${pn} schließt sich dir an!`);
-            renderMap(sel.id);
-          });
-        } else if (c.total >= 11) { renderMap(sel.id); addChatMessage("narrator","🐾 Tier geflohen",`${c.badge}<br/>Das Tier schreckt zurück und rennt davon.`, true); }
-        else { addChatMessage("narrator","🐾 Tier greift an!",`${c.badge}<br/>In Panik stürzt der ${STATE.stray.kind} auf dich los!`, true); startEncounterFight(info, {name:`Verängstigter ${STATE.stray.kind}`,hp:14,maxHp:14,vtd:12,atk:4}, () => renderMap(sel.id)); }
+          STATE.prologLog.animal = `Du hast versucht, den ${STATE.stray.kind} zu beruhigen — und warst erfolgreich!`;
+          addXp(35); syncAll(); renderMap(sel.id);
+          addChatMessage("narrator","🐾 Tier beruhigt! (Tutorial)",`${c.badge}<br/>Mit ruhiger Stimme beruhigst du den verängstigten <strong>${STATE.stray.kind}</strong>. Das Tier schnüffelt kurz dankbar an deiner Hand und schlüpft dann friedlich in einen geschützten Unterschlupf (+35 XP · <em>Tierführung gemeistert!</em>).`, true);
+        } else if (c.total >= 11) {
+          STATE.prologLog.animal = `Du hast versucht, den ${STATE.stray.kind} zu beruhigen — aber es ist geflohen.`;
+          renderMap(sel.id);
+          addChatMessage("narrator","🐾 Tier geflohen",`${c.badge}<br/>Das verängstigte Tier schreckt zurück und rennt in die Dunkelheit davon.`, true);
+        } else {
+          STATE.prologLog.animal = `Du hast versucht, den ${STATE.stray.kind} zu beruhigen — es griff aus Panik an!`;
+          addChatMessage("narrator","🐾 Tier greift an!",`${c.badge}<br/>In Panik stürzt der ${STATE.stray.kind} auf dich los!`, true);
+          startEncounterFight(info, {name:`Verängstigter ${STATE.stray.kind}`,hp:14,maxHp:14,vtd:12,atk:4}, () => renderMap(sel.id));
+        }
       });
-      document.getElementById("pet-sneak")?.addEventListener("click", () => { const c=rollSkillCheck("schleich",13); sel.resolved=true; renderMap(sel.id); addChatMessage("narrator","👤 Schleichen",`${c.badge}`, true); });
-      document.getElementById("pet-fight")?.addEventListener("click", () => { sel.resolved=true; startEncounterFight(info, {name:`Aufgeschreckter ${STATE.stray.kind}`,hp:14,maxHp:14,vtd:12,atk:4}, () => renderMap(sel.id)); });
+      document.getElementById("pet-sneak")?.addEventListener("click", () => { const c=rollSkillCheck("schleich",13); sel.resolved=true; if(STATE.tut) STATE.tut.pet=true; STATE.prologLog.animal=`Du bist am ${STATE.stray.kind} vorbeigeschlichen.`; renderMap(sel.id); addChatMessage("narrator","👤 Schleichen",`${c.badge}`, true); });
+      document.getElementById("pet-fight")?.addEventListener("click", () => { sel.resolved=true; if(STATE.tut) STATE.tut.pet=true; STATE.prologLog.animal=`Du hast den ${STATE.stray.kind} vertrieben.`; startEncounterFight(info, {name:`Aufgeschreckter ${STATE.stray.kind}`,hp:14,maxHp:14,vtd:12,atk:4}, () => renderMap(sel.id)); });
 
       document.getElementById("dlg-pers")?.addEventListener("click", () => {
         const c = rollSkillCheck("reden", 14), cs = STATE.confScen; sel.resolved = true; if (STATE.tut) STATE.tut.social = true;
-        if (c.ok) { addItem(cs.share); addItem({name:"🧪 Verband",slot:"consumable",heal:12,desc:"Heilt +12 HP"}); addXp(45); setRelation(cs.who,"😊 Freundlich","text-emerald-400","Fair geteilt!"); renderMap(sel.id); addChatMessage("narrator",`🗣️ ${cs.who} überzeugt!`,`${c.badge}<br/>Ihr teilt den Inhalt (${cs.item}) fair — du erhältst <strong>${cs.share.name}</strong> (${cs.share.desc}) &amp; Verband (+45 XP)!`, true); }
-        else { setRelation(cs.who,"😐 Misstrauisch","text-amber-400",`Behalten ${cs.item}.`); renderMap(sel.id); addChatMessage("narrator","🗣️ Misslungen",`${c.badge}<br/>${cs.who} schnappen ${cs.item} fest an sich und weichen zurück.`, true); }
+        if (c.ok) { STATE.prologLog.conflict = `Du hast ${cs.who} überzeugt und ${cs.item} fair geteilt.`; addItem(cs.share); addItem({name:"🧪 Verband",slot:"consumable",heal:12,desc:"Heilt +12 HP"}); addXp(45); setRelation(cs.who,"😊 Freundlich","text-emerald-400","Fair geteilt!"); renderMap(sel.id); addChatMessage("narrator",`🗣️ ${cs.who} überzeugt!`,`${c.badge}<br/>Ihr teilt den Inhalt (${cs.item}) fair — du erhältst <strong>${cs.share.name}</strong> (${cs.share.desc}) &amp; Verband (+45 XP)!`, true); }
+        else { STATE.prologLog.conflict = `Du hast versucht, ${cs.item} durch Überreden zu bekommen — und bist gescheitert.`; setRelation(cs.who,"😐 Misstrauisch","text-amber-400",`Behalten ${cs.item}.`); renderMap(sel.id); addChatMessage("narrator","🗣️ Misslungen",`${c.badge}<br/>${cs.who} schnappen ${cs.item} fest an sich und weichen zurück.`, true); }
       });
       document.getElementById("dlg-thr")?.addEventListener("click", () => {
         const c = rollSkillCheck("drohen", 14), cs = STATE.confScen; sel.resolved = true; if (STATE.tut) STATE.tut.social = true;
-        if (c.ok) { addItem(cs.win); addXp(45); setRelation(cs.who,"😨 Eingeschüchtert","text-rose-400",`Haben dir ${cs.item} überlassen.`); renderMap(sel.id); addChatMessage("narrator","😠 Bedrohen geglückt!",`${c.badge}<br/>${cs.who} lassen <strong>${cs.win.name}</strong> (${cs.win.desc}) fallen und weichen verängstigt zurück!`, true); }
-        else { setRelation(cs.who,"😠 Feindselig","text-rose-400","Konflikt eskaliert!"); addChatMessage("narrator","⚔️ Eskaliert!",`${c.badge}<br/>${cs.foe} lässt sich nicht einschüchtern und greift an!`, true); startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); renderMap(sel.id); }); }
+        if (c.ok) { STATE.prologLog.conflict = `Du hast ${cs.who} bedroht und ${cs.item} an dich genommen.`; addItem(cs.win); addXp(45); setRelation(cs.who,"😨 Eingeschüchtert","text-rose-400",`Haben dir ${cs.item} überlassen.`); renderMap(sel.id); addChatMessage("narrator","😠 Bedrohen geglückt!",`${c.badge}<br/>${cs.who} lassen <strong>${cs.win.name}</strong> (${cs.win.desc}) fallen und weichen verängstigt zurück!`, true); }
+        else { STATE.prologLog.conflict = `Deine Drohung um ${cs.item} eskalierte in einen Kampf!`; setRelation(cs.who,"😠 Feindselig","text-rose-400","Konflikt eskaliert!"); addChatMessage("narrator","⚔️ Eskaliert!",`${c.badge}<br/>${cs.foe} lässt sich nicht einschüchtern und greift an!`, true); startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); renderMap(sel.id); }); }
       });
-      document.getElementById("dlg-snk")?.addEventListener("click", () => { const c=rollSkillCheck("schleich",13); sel.resolved=true; if(STATE.tut) STATE.tut.social=true; renderMap(sel.id); addChatMessage("narrator","👤 Schleichen",`${c.badge}`, true); });
-      document.getElementById("dlg-fgt")?.addEventListener("click", () => { const cs=STATE.confScen; sel.resolved=true; if(STATE.tut) STATE.tut.social=true; startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); setRelation(cs.who,res==="won"?"😠 Überwältigt":"😐 Geflohen/K.O.","text-rose-400",`Konflikt um ${cs.item}.`); renderMap(sel.id); }); });
+      document.getElementById("dlg-snk")?.addEventListener("click", () => { const c=rollSkillCheck("schleich",13); sel.resolved=true; if(STATE.tut) STATE.tut.social=true; STATE.prologLog.conflict=`Du bist an ${STATE.confScen.who} vorbeigeschlichen.`; renderMap(sel.id); addChatMessage("narrator","👤 Schleichen",`${c.badge}`, true); });
+      document.getElementById("dlg-fgt")?.addEventListener("click", () => { const cs=STATE.confScen; sel.resolved=true; if(STATE.tut) STATE.tut.social=true; startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); STATE.prologLog.conflict = res==="won" ? `Du hast ${cs.foe} überwältigt und ${cs.item} erkämpft!` : (res==="ko" ? `Im Kampf um ${cs.item} wurdest du ausgeknockt.` : `Du bist aus dem Kampf um ${cs.item} geflohen.`); setRelation(cs.who,res==="won"?"😠 Überwältigt":"😐 Geflohen/K.O.","text-rose-400",`Konflikt um ${cs.item}.`); renderMap(sel.id); }); });
 
       const e1Chest = (sk, mw) => { const c=rollSkillCheck(sk,mw); sel.lockedChest=false; if(c.ok){ STATE.player.gold+=30; STATE.player.boxes++; syncAll(); renderMap(sel.id); addChatMessage("system-ai","🔓 Kiste offen!",`${c.badge}<br/>+30 Gold &amp; +1 Bronze-Lootbox!`, true); } else { if(sk==="kraft") STATE.player.hp=Math.max(2,STATE.player.hp-3); syncAll(); renderMap(sel.id); addChatMessage("narrator","🔒 Fehlgeschlagen!",`${c.badge}`, true); } };
       document.getElementById("e1-pick")?.addEventListener("click", () => e1Chest("schloss", 14));
