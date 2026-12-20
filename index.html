@@ -119,9 +119,13 @@
         </div>
 
         <div id="ai-settings-box" class="hidden p-2.5 rounded-lg bg-[#090d14] border border-sky-400/50 space-y-2 text-[11px]">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="font-bold text-sky-300">🤖 Multi-KI Fallback-Kette &amp; Erzähler-Modus</div>
             <label class="flex items-center gap-1 text-[10px] text-emerald-300 cursor-pointer" title="Deaktiviert = ausführliche, lebhafte Ortsbeschreibungen (Standard)"><input id="ai-eco-chk" type="checkbox" class="accent-emerald-400"/> ⚡ Sparmodus (kürzere Texte)</label>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 px-2 py-1 rounded bg-[#121a28] border border-[#24334b] text-[10px]">
+            <label class="flex items-center gap-1 text-slate-200 cursor-pointer" title="Ausschalten spart Bild-Tokens (nutzt dann kostenlose Standard-Comicbilder)"><input id="ai-img-chk" type="checkbox" checked class="accent-sky-400"/> 🎨 KI-Comic-Bilder</label>
+            <label class="flex items-center gap-1 text-slate-200 cursor-pointer" title="Ausschalten spart Audio-Tokens (kostenlose Hörbuch-Clips bleiben aktiv!)"><input id="ai-tts-chk" type="checkbox" checked class="accent-sky-400"/> 🔊 KI-Live-Vorlesen (TTS)</label>
           </div>
           <div class="text-slate-400 text-[10px] leading-snug">
             Füge mehrere KIs hinzu — bei leerem Guthaben wird <strong>automatisch zur nächsten KI umgeschaltet</strong>! Alle Keys bleiben 100 % lokal im Browser. (Hinweis: ChatGPT-Plus/Claude-Pro-Abos enthalten keine API-Credits — dafür ist ein API-Key aus der jeweiligen Console oder <strong>OpenRouter</strong> nötig.)
@@ -619,6 +623,8 @@
     let AUTO_TTS = false, activeAudio = null;
     const DEFAULT_MODELS = { gemini: "gemini-2.5-flash", openai: "gpt-4o-mini", claude: "claude-3-5-haiku-latest", openrouter: "google/gemini-2.0-flash-lite-001", custom: "llama3.1" };
     let ECO_MODE = localStorage.getItem("dcc_ai_eco") === "true"; // Standard = AUS (Atmosphärisch & lebhaft!)
+    let ALLOW_AI_IMG = localStorage.getItem("dcc_ai_img") !== "false"; // Standard = AN (aktiv ausschaltbar!)
+    let ALLOW_AI_TTS = localStorage.getItem("dcc_ai_tts") !== "false"; // Standard = AN (aktiv ausschaltbar!)
     let AI_STATS = { calls: 0, estTokens: 0, lastActive: null };
     let AI_PROFILES = [];
     try {
@@ -882,6 +888,7 @@
     }
 
     async function generateRealComicPanel(sceneDesc) {
+      if (!ALLOW_AI_IMG) return "assets/hauptwache_prolog.jpg";
       const stylePrompt = `Gritty modern Franco-Belgian dark sci-fi graphic novel comic panel illustration, bold black ink outlines, cel-shaded moody night lighting, slate-blue and warm amber accents, NO text, NO speech bubbles. Scene: ${sceneDesc}. Single main character appearance: ${STATE.player.appearance || 'ordinary adult European survivor in everyday jacket and jeans'}.`;
       const imgProf = getFirstProfileFor(["gemini", "openai"]);
       if (imgProf?.provider === "gemini") {
@@ -926,6 +933,10 @@
     async function speakText(text, btnEl, presetUrl = null) {
       if (activeAudio) { activeAudio.pause(); activeAudio = null; }
       if (presetUrl) { activeAudio = new Audio(presetUrl); activeAudio.play().catch(()=>{}); return; }
+      if (!ALLOW_AI_TTS) {
+        if (btnEl) { btnEl.textContent = "🔇 KI-TTS aus (⚙️ KI)"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2200); }
+        return;
+      }
       const ttsProfs = AI_PROFILES.filter(p => (p.provider === "gemini" || p.provider === "openai") && p.key);
       if (!ttsProfs.length) {
         if (btnEl) { btnEl.textContent = "⚙️ Gemini/OpenAI Key"; setTimeout(() => btnEl.textContent = "🎧 Vorlesen", 2500); }
@@ -1289,9 +1300,9 @@
       const envStr = `${p.startPlace}${p.realPlaces.length ? ' near ' + p.realPlaces.slice(0,2).map(x=>x.name).join(' and ') : ''}`;
       let startImg = "assets/hauptwache_prolog.jpg";
       const imgProf = getFirstProfileFor(["gemini", "openai"]);
-      if (imgProf && (!ECO_MODE || p.refPhotoDataUrl)) {
+      if (ALLOW_AI_IMG && imgProf && (!ECO_MODE || p.refPhotoDataUrl)) {
         startImg = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while the ground shakes and buildings collapse into dust`);
-      } else if (!/hauptwache/i.test(p.startPlace)) {
+      } else if (ALLOW_AI_IMG && !/hauptwache/i.test(p.startPlace)) {
         startImg = await generateRealComicPanel(`A single survivor standing alone at ${envStr} at night while buildings collapse`);
       }
       const conflictCap = plog.conflict || `Du hast den Konflikt um ${STATE.confScen.item} umgangen.`;
@@ -1838,9 +1849,13 @@ STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} A
       } catch { btn.textContent="🎤"; voiceRec=null; }
     });
 
-    const provSel=document.getElementById("ai-provider"), modInp=document.getElementById("ai-model"), urlInp=document.getElementById("ai-custom-url"), keyInp=document.getElementById("gemini-key-inp"), ecoChk=document.getElementById("ai-eco-chk");
+    const provSel=document.getElementById("ai-provider"), modInp=document.getElementById("ai-model"), urlInp=document.getElementById("ai-custom-url"), keyInp=document.getElementById("gemini-key-inp"), ecoChk=document.getElementById("ai-eco-chk"), imgChk=document.getElementById("ai-img-chk"), ttsChk=document.getElementById("ai-tts-chk");
     ecoChk.checked = ECO_MODE;
     ecoChk.addEventListener("change", () => { ECO_MODE = ecoChk.checked; localStorage.setItem("dcc_ai_eco", String(ECO_MODE)); updateAiModeUI(); });
+    imgChk.checked = ALLOW_AI_IMG;
+    imgChk.addEventListener("change", () => { ALLOW_AI_IMG = imgChk.checked; localStorage.setItem("dcc_ai_img", String(ALLOW_AI_IMG)); });
+    ttsChk.checked = ALLOW_AI_TTS;
+    ttsChk.addEventListener("change", () => { ALLOW_AI_TTS = ttsChk.checked; localStorage.setItem("dcc_ai_tts", String(ALLOW_AI_TTS)); });
     provSel.addEventListener("change", () => { urlInp.classList.toggle("hidden", provSel.value!=="custom"); modInp.placeholder=`Standard: ${DEFAULT_MODELS[provSel.value]}`; });
     document.getElementById("btn-tts-toggle").addEventListener("click", () => { AUTO_TTS=!AUTO_TTS; document.getElementById("btn-tts-toggle").textContent=AUTO_TTS?"🔊 Auto AN":"🔇 Auto AUS"; });
     document.getElementById("btn-ai-settings").addEventListener("click", () => { document.getElementById("ai-settings-box").classList.toggle("hidden"); renderAiProfiles(); });
