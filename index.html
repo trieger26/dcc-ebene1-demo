@@ -187,6 +187,7 @@
               <button id="zoom-fit" class="game-btn px-2 py-0.5 rounded bg-[#0d1523] border border-[#283852] cursor-pointer">🗺️ Alles</button>
             </div>
           </div>
+          <div id="tut-bar" class="hidden flex flex-wrap items-center gap-1.5 px-2 py-1.5 rounded-lg bg-[#0d1523] border border-amber-400/30 text-[10px]"></div>
           <div class="rounded-lg border border-[#283852] bg-[#090d14] overflow-hidden p-1">
             <svg id="map-svg" viewBox="0 0 540 310" class="w-full h-[270px] block select-none cursor-grab active:cursor-grabbing" xmlns="http://www.w3.org/2000/svg"></svg>
           </div>
@@ -267,6 +268,58 @@
     </div>
   </div>
 
+  <!-- IN-WORLD BORANT DUNGEON-KI TERMINAL (APPEARS ON DESCENT TO FLOOR 1!) -->
+  <div id="borant-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="game-panel max-w-lg w-full rounded-xl p-4 space-y-3 text-xs max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#24334b] pb-2">
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-widest text-amber-400">BORANT CORPORATION · SEKTOR-TERMINAL</div>
+          <h2 class="text-base font-extrabold text-white">🖥️ Wähle deine Dungeon-KI!</h2>
+        </div>
+        <button id="bm-close" class="px-2 py-1 rounded bg-[#131d2e] border border-[#2b3c58] text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-2.5 rounded-lg bg-[#090d14] border border-sky-400/40 text-slate-300 leading-relaxed text-[11px]">
+        <em>„Willkommen an der Schwelle zu Ebene 1, Crawler! Bevor deine 72 Stunden anlaufen, wähle den Charakter und die KI-Instanz, die deinen Dungeon-Sektor verwaltet.“</em>
+      </div>
+
+      <!-- 1. KI-PERSÖNLICHKEIT -->
+      <div class="space-y-1.5">
+        <div class="text-[10px] uppercase font-bold text-amber-300">1. Tonfall deiner Dungeon-KI</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-tone="dcc" class="bm-tone game-btn p-2 rounded-lg bg-amber-400/20 border border-amber-400 text-amber-200 font-bold text-[10px] cursor-pointer">🎭 Zynisch<br/><span class="font-normal opacity-80">DCC-Original</span></button>
+          <button data-tone="grim" class="bm-tone game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-slate-300 font-semibold text-[10px] cursor-pointer">🌑 Düster<br/><span class="font-normal opacity-75">Ernst &amp; Hart</span></button>
+          <button data-tone="classic" class="bm-tone game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-slate-300 font-semibold text-[10px] cursor-pointer">🎲 Klassisch<br/><span class="font-normal opacity-75">Sachlicher SL</span></button>
+        </div>
+      </div>
+
+      <!-- 2. KI-ANBIETER + TEST-PING -->
+      <div class="space-y-1.5 pt-1 border-t border-[#24334b]">
+        <div class="text-[10px] uppercase font-bold text-sky-300">2. Externe KI anbinden (optional — 100 % privat im Browser)</div>
+        <div id="bm-active-list" class="text-[10px] text-emerald-300 font-mono"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <select id="bm-prov" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]">
+            <option value="gemini">Google Gemini (2.5-flash-lite)</option>
+            <option value="openai">OpenAI / ChatGPT (gpt-4o-mini)</option>
+            <option value="openrouter">OpenRouter (Claude/Llama/GPT)</option>
+            <option value="custom">Eigene URL (Ollama / Groq)</option>
+          </select>
+          <input id="bm-model" type="text" placeholder="Modell (leer = günstigster Standard)" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        </div>
+        <input id="bm-url" type="text" placeholder="Base-URL (z. B. http://localhost:11434/v1)" class="hidden w-full px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+        <div class="flex gap-1.5">
+          <input id="bm-key" type="password" placeholder="Optionaler API-Key (leer lassen für Basis-Modus)..." class="flex-1 px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]"/>
+          <button id="bm-test" class="game-btn px-2.5 py-1.5 rounded bg-[#131d2e] border border-sky-400/60 text-sky-300 font-bold text-[10px] cursor-pointer">⚡ Testen</button>
+          <button id="bm-add" class="game-btn px-2.5 py-1.5 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">+ Aktivieren</button>
+        </div>
+        <div id="bm-test-status" class="text-[10px] font-mono text-slate-400"></div>
+      </div>
+
+      <div class="pt-2 border-t border-[#24334b] flex flex-wrap gap-2">
+        <button id="bm-start-floor1" class="flex-1 game-btn py-2.5 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🪜 Sektor Ebene 1 starten &amp; betreten!</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const SAVE_KEY = "dcc_core_rpg_save_v2";
     const STRAY_SPECIES = [
@@ -299,6 +352,8 @@
       return {
         phase: "surface_init",
         stray, lockScen, confScen,
+        aiTone: "dcc", // dcc | grim | classic
+        tut: { look: false, lock: false, social: false, pet: false, gear: false },
         surfaceSteps: 0,
         surfaceRandomDone: false,
         reunionDone: false,
@@ -398,6 +453,8 @@
           parsed.player.skills = { ...init.player.skills, ...(parsed.player.skills || {}) };
           if (!parsed.lockScen) parsed.lockScen = init.lockScen;
           if (!parsed.confScen) parsed.confScen = init.confScen;
+          if (!parsed.aiTone) parsed.aiTone = "dcc";
+          if (!parsed.tut) parsed.tut = init.tut;
           STATE = parsed; return true;
         }
       } catch {}
@@ -917,6 +974,7 @@
         const old = p.equip[item.slot];
         if (old && old.name !== "Fäuste / Alltagsgriff" && old.name !== "Alltagskleidung") p.bag.push(old);
         p.equip[item.slot] = item;
+        if (STATE.tut) STATE.tut.gear = true;
         syncAll();
         addChatMessage("narrator", "🛡️ Ausgerüstet", `Du legst <strong>${item.name}</strong> (${item.desc}) an!`);
       }));
@@ -925,6 +983,7 @@
         if (!item) return;
         const h = (item.heal || 12) + Math.floor((p.skills.heilkunde?.val || 0) / 2); p.hp = Math.min(p.maxHp, p.hp + h);
         const up = practiceSkill("heilkunde", 1);
+        if (STATE.tut) STATE.tut.gear = true;
         syncAll();
         addChatMessage("narrator", "🧪 Geheilt", `Du nutzt <strong>${item.name}</strong> → <strong>+${h} HP</strong> (${p.hp}/${p.maxHp}).${up}`);
       }));
@@ -937,6 +996,19 @@
       const gBtn = document.getElementById("tab-guide-btn");
       if (inSafeRoom) gBtn.classList.remove("hidden");
       else { gBtn.classList.add("hidden"); const gSec = document.querySelector('[data-section="guide"]'); if (gSec && gSec.style.display !== "none") document.querySelector('[data-tab="map"]').click(); }
+
+      // DEZENTE TUTORIAL-CHECKLISTE AN DER OBERFLÄCHE (OHNE ZWANG!)
+      const tutBar = document.getElementById("tut-bar");
+      if (tutBar) {
+        if (STATE.phase === "surface_explore") {
+          const t = STATE.tut || {};
+          const mk = (ok, lbl) => `<span class="px-1.5 py-0.5 rounded ${ok ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-[#121a28] text-slate-400 border border-[#24334b]'}">${ok ? '✅' : '⬜'} ${lbl}</span>`;
+          tutBar.classList.remove("hidden");
+          tutBar.innerHTML = `<span class="text-amber-300 font-bold mr-1">Tutorial (optional):</span>${mk(t.look,'Umsehen')}${mk(t.lock,'Schloss')}${mk(t.social,'Konflikt')}${mk(t.pet,'Tier')}${mk(t.gear,'Ausrüsten/Heilen')}`;
+        } else {
+          tutBar.classList.add("hidden");
+        }
+      }
 
       updateViews(0); renderComic(); saveState();
     }
@@ -974,13 +1046,42 @@
       addChatMessage("narrator", `🎙️ Erzähler · ${p.startPlace}`, `Der Boden unter <strong>${p.startPlace}</strong> bebt — dann stürzen sämtliche Gebäude um dich herum lautlos ein.${realSnippet}<br/><br/><strong>🗺️ Deine Oberflächen-Karte ist aktiv:</strong> Erkunde die unbekannten Bereiche (auch unterwegs kann jederzeit etwas passieren!) oder lauf zur <strong>🪜 leuchtenden Treppe</strong>.<br/><strong>Was tust du?</strong>`, true);
     }
 
+    function openBorantTerminal() {
+      if (STATE.phase === "floor1") return;
+      const modal = document.getElementById("borant-modal");
+      const listEl = document.getElementById("bm-active-list");
+      listEl.textContent = AI_PROFILES.length
+        ? "✓ Aktive KI-Kette: " + AI_PROFILES.map((p,i)=>`#${i+1} ${p.provider.toUpperCase()}`).join(" → ")
+        : "Aktuell: Kostenloser Basis-Modus (keine externe KI nötig).";
+      document.getElementById("bm-test-status").textContent = "";
+      modal.classList.remove("hidden");
+    }
+
     function descendToFloor1() {
       if (STATE.phase === "floor1") return;
+      document.getElementById("borant-modal").classList.add("hidden");
       STATE.phase = "floor1";
-      STATE.player.boxes++;
+
+      // DCC KLASSE-0-SCANNER: Oberflächen-Alltagswaffen/-rüstungen auf +1 Provisorium herabstufen (kein Power-Creep!)
+      const p = STATE.player;
+      let downgraded = false;
+      if (p.equip.weapon && (p.equip.weapon.atk || 0) > 1) {
+        p.equip.weapon = { ...p.equip.weapon, atk: 1, name: p.equip.weapon.name + " (Kl. 0)", desc: "ATK +1 (Alltagsschrott)" };
+        downgraded = true;
+      }
+      if (p.equip.armor && (p.equip.armor.rw || 0) > 1) {
+        p.equip.armor = { ...p.equip.armor, rw: 1, vtd: 0, name: p.equip.armor.name + " (Kl. 0)", desc: "RW +1 (Alltagsschrott)" };
+        downgraded = true;
+      }
+      p.bag.forEach(it => {
+        if (it.slot === "weapon" && (it.atk || 0) > 1) { it.atk = 1; it.desc = "ATK +1 (Kl. 0)"; downgraded = true; }
+        if (it.slot === "armor" && (it.rw || 0) > 1) { it.rw = 1; it.vtd = 0; it.desc = "RW +1 (Kl. 0)"; downgraded = true; }
+      });
+
+      p.boxes++;
       addItem({ name: "🔍 Analyse-Linse", slot: "acc", vtd: 1, desc: "VTD +1 · Gegner-Scan" });
       updateViews(24, "👁️ Live-Feed startet auf Ebene 1 (+24 Zuschauer)!");
-      addComicPanel("assets/e1_treppe.jpg", "ABSTIEG · EBENE 1 (72:00:00)", `${STATE.player.name}: „Kein Zurück mehr.“`, "🎺 KI: „Willkommen im Dungeon!“", true);
+      addComicPanel("assets/e1_treppe.jpg", "ABSTIEG · EBENE 1 (72:00:00)", `${p.name}: „Kein Zurück mehr.“`, "🎺 KI: „Willkommen im Dungeon!“", true);
 
       // ECHTE KONSEQUENZ VON DER OBERFLÄCHE: Wiedersehen im Safe Room!
       const npcName = STATE.confScen?.who || "Elena & Marko";
@@ -989,7 +1090,7 @@
       if (npcRel && !STATE.reunionDone) {
         STATE.reunionDone = true;
         if (npcRel.status.includes("Freundlich")) {
-          STATE.player.gold += 25;
+          p.gold += 25;
           addItem({ name: "🧪 Verbündeten-Heiltrank", slot: "consumable", heal: 16, desc: "Heilt +16 HP" });
           reunionTxt = `<br/><div class="mt-2 p-2 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-200">🤝 <strong>KONSEQUENZ (Wiedersehen!):</strong> ${npcName} winken dir im Safe Room erleichtert zu! Weil du oben fair geblieben bist, teilen sie <strong>+25 Gold &amp; einen starken Heiltrank (+16 HP)</strong> mit dir!</div>`;
         } else if (npcRel.status.includes("Eingeschüchtert") || npcRel.status.includes("Überwältigt") || npcRel.status.includes("Feindselig")) {
@@ -997,9 +1098,18 @@
         }
       }
 
+      const toneGreet = STATE.aiTone === "grim"
+        ? `Die Stahltür schließt sich. 72 Stunden bis zum Kollaps. Deine Chancen sind gering.`
+        : (STATE.aiTone === "classic"
+          ? `Willkommen auf Ebene 1, ${p.name}. Dein Timer von 72 Stunden beginnt jetzt.`
+          : `<em>„Willkommen im Welt-Dungeon, ${p.name}! 72 Stunden bis zum Kollaps — und hey, die ganze Galaxis schaut zu!“</em>`);
+      const scanNote = downgraded
+        ? `<div class="mt-1.5 p-1.5 rounded bg-amber-400/15 border border-amber-400/40 text-amber-200 text-[11px]">🔎 <strong>Dungeon-Scanner:</strong> Deine Oberflächen-Ausrüstung wurde als <em>Alltagsschrott (Klasse 0 · +1)</em> eingestuft — öffne deine erste echte <strong>🎁 Bronze-Lootbox</strong> für Dungeon-Gear!</div>`
+        : "";
+
       syncAll(); fitAll(); renderMap("E1");
       addChatMessage("system-ai", "🎺 SYSTEM-KI · WILLKOMMEN AUF EBENE 1!",
-        `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir liegt <strong>Safe Room #1-01</strong> (+1 Bronze-Lootbox &amp; <strong>🔍 Analyse-Linse</strong> im Rucksack zum Anlegen!).<br/><span class="text-emerald-300">🎓 Der <strong>Safe-Room Guide</strong> ist jetzt aktiv!</span>${reunionTxt}`, true, "assets/audio/descent_e1.wav");
+        `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir liegt <strong>Safe Room #1-01</strong> (+1 Bronze-Lootbox &amp; <strong>🔍 Analyse-Linse</strong>).<br/>${toneGreet}${scanNote}<br/><span class="text-emerald-300">🎓 Der <strong>Safe-Room Guide</strong> ist jetzt aktiv!</span>${reunionTxt}`, true, "assets/audio/descent_e1.wav");
     }
 
     // === CHAT HANDLER WITH AI-TO-HUD SYNC ===
@@ -1008,7 +1118,7 @@
       if (STATE.phase === "surface_init") { completeProlog(txt.split(/[,.\-]/)[0].trim().slice(0,22)||"Überlebender", "Alltags-Überlebender", "", txt, "", ""); return; }
       addChatMessage("user", `🧑 ${STATE.player.name}`, txt);
       const map = activeMap(), curNode = map.nodes.find(n => n.id === map.current), p = STATE.player, st = calcStats();
-      if (STATE.phase === "surface_explore" && /treppe|runter|hinab|abstieg/i.test(txt)) { descendToFloor1(); return; }
+      if (STATE.phase === "surface_explore" && /treppe|runter|hinab|abstieg/i.test(txt)) { openBorantTerminal(); return; }
 
       const isSimpleLook = ECO_MODE && /^(ich schaue mich|umsehen|genau umsehen)/i.test(txt);
       if (hasActiveAI() && !isSimpleLook) {
@@ -1016,8 +1126,8 @@
         document.getElementById("chat-feed").appendChild(th);
         try {
           const osmList = p.realPlaces.slice(0,3).map(x=>x.name).join(", ");
-          // Ultrakompakter System-Prompt (~65 % weniger Input-Tokens!) + klare Skill-Regel
-          const sys = `DCC-RPG SL (DE, 2-4 Sätze, gritty, nie für Spieler handeln, Ende "Was tust du?"). Skills: gegen Menschen NUR Überreden/Einschüchtern/Menschenkenntnis (NIE Tierführung — Tierführung gilt NUR für Tiere/tierähnliche Wesen!). Tags bei Effekt: [HP:±N] [XP:+N] [GOLD:±N] [VIEWS:±N] [LOOT:Name|weapon/armor/acc/consumable|atk:2/rw:2/heal:12] [REL:Name|Status|Grund]. Stand: ${p.name} Lvl${p.lvl} HP${p.hp}/${p.maxHp} ATK+${st.atk} RW${st.rw} Ort:"${curNode.label}"(${STATE.phase})${osmList?' Nähe:'+osmList:''}.`;
+          const toneMap = { dcc: "zynisch, sarkastisch, DCC-Galgenhumor", grim: "düster, ernst, hartes Überlebensdrama", classic: "sachlich, klassischer Fantasy-SL" };
+          const sys = `DCC-RPG SL (DE, 2-4 Sätze, Stil: ${toneMap[STATE.aiTone || 'dcc']}, nie für Spieler handeln, Ende "Was tust du?"). Skills: gegen Menschen NUR Überreden/Einschüchtern/Menschenkenntnis (NIE Tierführung — Tierführung gilt NUR für Tiere/tierähnliche Wesen!). Tags bei Effekt: [HP:±N] [XP:+N] [GOLD:±N] [VIEWS:±N] [LOOT:Name|weapon/armor/acc/consumable|atk:2/rw:2/heal:12] [REL:Name|Status|Grund]. Stand: ${p.name} Lvl${p.lvl} HP${p.hp}/${p.maxHp} ATK+${st.atk} RW${st.rw} Ort:"${curNode.label}"(${STATE.phase})${osmList?' Nähe:'+osmList:''}.`;
           const maxHist = ECO_MODE ? 4 : 7;
           const hist = STATE.chatLog.slice(-maxHist).map(m => ({ role: m.role === "user" ? "user" : "model", text: m.html.replace(/<[^>]+>/g," ").trim().slice(0, ECO_MODE ? 200 : 380) }));
           const rep = await callSelectedChatAI(sys, hist);
@@ -1031,7 +1141,7 @@
       const matchedOsm = p.realPlaces.find(x => low.includes(x.name.toLowerCase().slice(0, Math.min(6, x.name.length))));
       let rep = "";
       if (/umseh|schau|such|blick|besonder/.test(low)) {
-        const up = practiceSkill("wahrnehmung", 1); syncAll();
+        const up = practiceSkill("wahrnehmung", 1); if (STATE.tut) STATE.tut.look = true; syncAll();
         rep = `<strong>🔍 Genau umgesehen bei „${curNode.label}“:</strong>${up}<br/>• ${curNode.desc}${p.realPlaces.length && STATE.phase!=="floor1" ? `<br/>• Du erkennst die Trümmer von <em>${p.realPlaces.slice(0,3).map(x=>x.name).join(", ")}</em>.` : ""}<br/><span class="text-slate-400">Was tust du?</span>`;
       } else if (matchedOsm || /mcdonald|burger|imbiss|restaurant|bäcker|café|supermarkt|rewe|aldi|lidl|apotheke|drogerie|kiosk/.test(low)) {
         const pn = matchedOsm ? matchedOsm.name : "dem eingestürzten Laden";
@@ -1243,9 +1353,9 @@
         } else if (Math.random() < 0.25) triggerTravelEncounter(document.getElementById("map-info"));
       });
 
-      document.getElementById("btn-go-e1")?.addEventListener("click", descendToFloor1);
+      document.getElementById("btn-go-e1")?.addEventListener("click", openBorantTerminal);
       const sLock = (sk, mw) => {
-        const c = rollSkillCheck(sk, mw); sel.searched = true;
+        const c = rollSkillCheck(sk, mw); sel.searched = true; if (STATE.tut) STATE.tut.lock = true;
         const ls = STATE.lockScen;
         if (c.ok) { addItem(ls.loot1); addItem(ls.loot2); addXp(40); renderMap(sel.id); addChatMessage("narrator",`🔓 ${ls.label} geöffnet!`,`${c.badge}<br/>Du findest <strong>${ls.loot1.name}</strong> (${ls.loot1.desc}) und <strong>${ls.loot2.name}</strong> (${ls.loot2.desc}) — im Charakter-Tab anlegbar! (+40 XP)`, true); }
         else { if(sk==="kraft") STATE.player.hp=Math.max(2,STATE.player.hp-2); syncAll(); renderMap(sel.id); addChatMessage("narrator","🔒 Fehlgeschlagen!",`${c.badge}<br/>Das Schloss klemmt endgültig${sk==='kraft'?' (−2 HP)':''}.`, true); }
@@ -1254,7 +1364,7 @@
       document.getElementById("btn-force")?.addEventListener("click", () => sLock("kraft", 13));
 
       document.getElementById("pet-tame")?.addEventListener("click", () => {
-        const c = rollSkillCheck("tier", 14); sel.resolved = true;
+        const c = rollSkillCheck("tier", 14); sel.resolved = true; if (STATE.tut) STATE.tut.pet = true;
         if (c.ok) {
           info.innerHTML = `<div class="p-2.5 rounded bg-emerald-500/15 border border-emerald-400/60 space-y-2"><div class="text-emerald-300 font-bold">🐾 Vertrauen gewonnen!</div><div class="text-[11px]">Wie willst du dein Tier (${STATE.stray.kind}) nennen?</div><div class="flex gap-1.5"><input id="pet-nm" type="text" placeholder="Name..." class="flex-1 px-2 py-1 rounded bg-[#090d14] border border-[#283852] text-white text-[11px]"/><button id="pet-ok" class="game-btn px-2.5 py-1 rounded bg-emerald-400 text-[#071320] font-bold text-[10px] cursor-pointer">Benennen</button></div></div>`;
           addChatMessage("narrator","🐾 Tierführung geglückt!",`${c.badge}<br/>Der <strong>${STATE.stray.kind}</strong> vertraut dir — gib ihm rechts einen Namen!`, true);
@@ -1271,17 +1381,17 @@
       document.getElementById("pet-fight")?.addEventListener("click", () => { sel.resolved=true; startEncounterFight(info, {name:`Aufgeschreckter ${STATE.stray.kind}`,hp:14,maxHp:14,vtd:12,atk:4}, () => renderMap(sel.id)); });
 
       document.getElementById("dlg-pers")?.addEventListener("click", () => {
-        const c = rollSkillCheck("reden", 14), cs = STATE.confScen; sel.resolved = true;
+        const c = rollSkillCheck("reden", 14), cs = STATE.confScen; sel.resolved = true; if (STATE.tut) STATE.tut.social = true;
         if (c.ok) { addItem(cs.share); addItem({name:"🧪 Verband",slot:"consumable",heal:12,desc:"Heilt +12 HP"}); addXp(45); setRelation(cs.who,"😊 Freundlich","text-emerald-400","Fair geteilt!"); renderMap(sel.id); addChatMessage("narrator",`🗣️ ${cs.who} überzeugt!`,`${c.badge}<br/>Ihr teilt den Inhalt (${cs.item}) fair — du erhältst <strong>${cs.share.name}</strong> (${cs.share.desc}) &amp; Verband (+45 XP)!`, true); }
         else { setRelation(cs.who,"😐 Misstrauisch","text-amber-400",`Behalten ${cs.item}.`); renderMap(sel.id); addChatMessage("narrator","🗣️ Misslungen",`${c.badge}<br/>${cs.who} schnappen ${cs.item} fest an sich und weichen zurück.`, true); }
       });
       document.getElementById("dlg-thr")?.addEventListener("click", () => {
-        const c = rollSkillCheck("drohen", 14), cs = STATE.confScen; sel.resolved = true;
+        const c = rollSkillCheck("drohen", 14), cs = STATE.confScen; sel.resolved = true; if (STATE.tut) STATE.tut.social = true;
         if (c.ok) { addItem(cs.win); addXp(45); setRelation(cs.who,"😨 Eingeschüchtert","text-rose-400",`Haben dir ${cs.item} überlassen.`); renderMap(sel.id); addChatMessage("narrator","😠 Bedrohen geglückt!",`${c.badge}<br/>${cs.who} lassen <strong>${cs.win.name}</strong> (${cs.win.desc}) fallen und weichen verängstigt zurück!`, true); }
         else { setRelation(cs.who,"😠 Feindselig","text-rose-400","Konflikt eskaliert!"); addChatMessage("narrator","⚔️ Eskaliert!",`${c.badge}<br/>${cs.foe} lässt sich nicht einschüchtern und greift an!`, true); startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); renderMap(sel.id); }); }
       });
-      document.getElementById("dlg-snk")?.addEventListener("click", () => { const c=rollSkillCheck("schleich",13); sel.resolved=true; renderMap(sel.id); addChatMessage("narrator","👤 Schleichen",`${c.badge}`, true); });
-      document.getElementById("dlg-fgt")?.addEventListener("click", () => { const cs=STATE.confScen; sel.resolved=true; startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); setRelation(cs.who,res==="won"?"😠 Überwältigt":"😐 Geflohen/K.O.","text-rose-400",`Konflikt um ${cs.item}.`); renderMap(sel.id); }); });
+      document.getElementById("dlg-snk")?.addEventListener("click", () => { const c=rollSkillCheck("schleich",13); sel.resolved=true; if(STATE.tut) STATE.tut.social=true; renderMap(sel.id); addChatMessage("narrator","👤 Schleichen",`${c.badge}`, true); });
+      document.getElementById("dlg-fgt")?.addEventListener("click", () => { const cs=STATE.confScen; sel.resolved=true; if(STATE.tut) STATE.tut.social=true; startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); setRelation(cs.who,res==="won"?"😠 Überwältigt":"😐 Geflohen/K.O.","text-rose-400",`Konflikt um ${cs.item}.`); renderMap(sel.id); }); });
 
       const e1Chest = (sk, mw) => { const c=rollSkillCheck(sk,mw); sel.lockedChest=false; if(c.ok){ STATE.player.gold+=30; STATE.player.boxes++; syncAll(); renderMap(sel.id); addChatMessage("system-ai","🔓 Kiste offen!",`${c.badge}<br/>+30 Gold &amp; +1 Bronze-Lootbox!`, true); } else { if(sk==="kraft") STATE.player.hp=Math.max(2,STATE.player.hp-3); syncAll(); renderMap(sel.id); addChatMessage("narrator","🔒 Fehlgeschlagen!",`${c.badge}`, true); } };
       document.getElementById("e1-pick")?.addEventListener("click", () => e1Chest("schloss", 14));
@@ -1403,6 +1513,49 @@
       AI_PROFILES.forEach(p => { p.cooldownUntil = 0; p.lastErr = ""; });
       saveAiProfiles();
     });
+
+    // === IN-WORLD BORANT DUNGEON-KI TERMINAL HANDLERS ===
+    const bmProv = document.getElementById("bm-prov"), bmUrl = document.getElementById("bm-url"), bmModel = document.getElementById("bm-model"), bmKey = document.getElementById("bm-key"), bmStatus = document.getElementById("bm-test-status");
+    bmProv?.addEventListener("change", () => { bmUrl.classList.toggle("hidden", bmProv.value !== "custom"); bmModel.placeholder = `Standard: ${DEFAULT_MODELS[bmProv.value]}`; });
+    document.querySelectorAll(".bm-tone").forEach(b => b.addEventListener("click", () => {
+      STATE.aiTone = b.getAttribute("data-tone");
+      document.querySelectorAll(".bm-tone").forEach(x => {
+        const act = x === b;
+        x.className = act ? "bm-tone game-btn p-2 rounded-lg bg-amber-400/20 border border-amber-400 text-amber-200 font-bold text-[10px] cursor-pointer" : "bm-tone game-btn p-2 rounded-lg bg-[#131d2e] border border-[#2b3c58] text-slate-300 font-semibold text-[10px] cursor-pointer";
+      });
+      saveState();
+    }));
+    document.getElementById("bm-test")?.addEventListener("click", async () => {
+      const prov = bmProv.value, key = bmKey.value.trim(), url = bmUrl.value.trim(), mod = bmModel.value.trim() || DEFAULT_MODELS[prov];
+      if (prov === "custom" ? !url : !key) { bmStatus.innerHTML = `<span class="text-amber-300">Bitte zuerst Key (bzw. URL) eingeben.</span>`; return; }
+      bmStatus.innerHTML = `<span class="text-sky-300">⏳ Teste Verbindung zu ${prov.toUpperCase()} (${mod})…</span>`;
+      try {
+        let res;
+        if (prov === "gemini") {
+          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mod)}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: "Antworte nur mit OK" }] }], generationConfig: { maxOutputTokens: 5 } })
+          });
+        } else {
+          const base = prov === "openai" ? "https://api.openai.com/v1" : (prov === "openrouter" ? "https://openrouter.ai/api/v1" : url.replace(/\/$/, ""));
+          const headers = { "Content-Type": "application/json" }; if (key) headers["Authorization"] = `Bearer ${key}`;
+          res = await fetch(`${base}/chat/completions`, { method: "POST", headers, body: JSON.stringify({ model: mod, messages: [{ role: "user", content: "OK" }], max_tokens: 5 }) });
+        }
+        if (res.ok) bmStatus.innerHTML = `<span class="text-emerald-400 font-bold">🟢 Verbunden! ${prov.toUpperCase()} (${mod}) ist einsatzbereit.</span>`;
+        else { const et = await res.text().catch(()=>""); bmStatus.innerHTML = `<span class="text-rose-400">🔴 HTTP ${res.status}: ${et.slice(0,95).replace(/</g,'&lt;')}</span>`; }
+      } catch (e) { bmStatus.innerHTML = `<span class="text-rose-400">🔴 Netzwerkfehler: ${String(e.message||e)}</span>`; }
+    });
+    document.getElementById("bm-add")?.addEventListener("click", () => {
+      const prov = bmProv.value, key = bmKey.value.trim(), url = bmUrl.value.trim(), mod = bmModel.value.trim();
+      if (prov === "custom" ? !url : !key) return;
+      AI_PROFILES.push({ id: "p"+Date.now(), provider: prov, key, model: mod, customUrl: url, cooldownUntil: 0, lastErr: "" });
+      bmKey.value = ""; bmModel.value = ""; bmUrl.value = "";
+      saveAiProfiles();
+      document.getElementById("bm-active-list").textContent = "✓ Aktive KI-Kette: " + AI_PROFILES.map((p,i)=>`#${i+1} ${p.provider.toUpperCase()}`).join(" → ");
+      bmStatus.innerHTML = `<span class="text-emerald-400">✓ Profil aktiviert!</span>`;
+    });
+    document.getElementById("bm-close")?.addEventListener("click", () => document.getElementById("borant-modal").classList.add("hidden"));
+    document.getElementById("bm-start-floor1")?.addEventListener("click", descendToFloor1);
 
     const mobStory=document.getElementById("mob-story"), mobHud=document.getElementById("mob-hud"), storyPane=document.getElementById("story-pane"), hudPane=document.getElementById("hud-pane");
     mobStory.addEventListener("click", () => { storyPane.classList.remove("hidden"); hudPane.classList.add("hidden"); mobStory.className="flex-1 game-btn py-2 rounded-lg font-bold bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] border border-amber-300 cursor-pointer"; mobHud.className="flex-1 game-btn py-2 rounded-lg font-semibold bg-[#131d2e] text-slate-200 border border-[#2b3c58] cursor-pointer"; });
