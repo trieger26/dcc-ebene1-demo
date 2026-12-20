@@ -273,18 +273,35 @@
       { kind: "große getigerte Straßenkatze", desc: "Eine muskulöse, getigerte Katze mit geknicktem Ohr starrt dich misstrauisch von einer Kiste herab an." },
       { kind: "verängstigter Stadtfuchs", desc: "Ein schlanker Stadtfuchs duckt sich zitternd zwischen zerbrochenen Brettern." },
       { kind: "kräftige, zerzauste Krähe", desc: "Eine ungewöhnlich große Krähe hockt auf einem verbogenen Schild und mustert dich hellwach." },
-      { kind: "zerzauster Mischlingshund", desc: "Ein kräftiger Mischlingshund ohne Halsband oder Marke kauert wachsam zwischen den Trümmern." }
+      { kind: "zerzauster Mischlingshund", desc: "Ein kräftiger Mischlingshund ohne Halsband oder Marke kauert wachsam zwischen den Trümmern." },
+      { kind: "entlaufener grauer Papagei", desc: "Ein zerzauster Graupapagei krallt sich an ein umgekipptes Gitter und krächzt nervös." },
+      { kind: "scheuer Waschbär", desc: "Ein frecher, verängstigter Waschbär wühlt mit flinken Pfoten in einem zerplatzten Beutel." },
+      { kind: "junger Schäferhund", desc: "Ein schlanker Schäferhund ohne Marke beobachtet dich angespannt aus dem Halbdunkel." }
+    ];
+    const LOCK_SCENARIOS = [
+      { label:"Verbeulter Lieferwagen", desc:"Ein schief stehender Lieferwagen mit klemmender Hecktür — knacken oder aufbrechen!", loot1:{name:"🔧 Schwere Brechstange",slot:"weapon",atk:2,desc:"ATK +2"}, loot2:{name:"🧥 Arbeitsjacke",slot:"armor",rw:2,vtd:0,desc:"RW +2"} },
+      { label:"Baustellen-Spind", desc:"Ein halb verschütteter Metall-Spind mit Vorhängeschloss — knacken oder aufbrechen!", loot1:{name:"✂️ Schwerer Bolzenschneider",slot:"weapon",atk:3,desc:"ATK +3"}, loot2:{name:"🪖 Schutzhelm",slot:"acc",vtd:1,rw:1,desc:"VTD +1, RW +1"} },
+      { label:"Notfall-Sanitätsbox", desc:"Eine verriegelte Notfall-Kiste aus einem zerstörten Krankenwagen — knacken oder aufbrechen!", loot1:{name:"🩹 Feld-Verbandspaket",slot:"consumable",heal:18,desc:"Heilt +18 HP"}, loot2:{name:"🦺 Taktische Weste",slot:"armor",rw:2,vtd:1,desc:"RW +2, VTD +1"} },
+      { label:"Kurier-Alukoffer", desc:"Ein schwerer, abgeschlossener Metallkoffer zwischen Betontrümmern — knacken oder aufbrechen!", loot1:{name:"🏏 Teleskop-Schlagstock",slot:"weapon",atk:2,desc:"ATK +2"}, loot2:{name:"🧤 Verstärkte Handschuhe",slot:"acc",atk:1,rw:1,desc:"ATK +1, RW +1"} }
+    ];
+    const CONFLICT_SCENARIOS = [
+      { who:"Hannah & Kevin", foe:"Panischer Kevin", item:"Feuerwehr-Rucksack", desc:"Zwischen den Trümmern liegt ein stabiler Feuerwehr-Rucksack — doch Hannah & Kevin beanspruchen ihn!", share:{name:"🔧 Feuerwehr-Brechstange",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🪓 Feuerwehr-Axt",slot:"weapon",atk:3,desc:"ATK +3"} },
+      { who:"Fahrradkurier Tobias", foe:"Nervöser Tobias", item:"Kurier-Tasche", desc:"Ein blasser Fahrradkurier (Tobias) umklammert eine robuste Kurier-Tasche voller Ausrüstung!", share:{name:"🔪 Multitool",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🛡️ Protektor-Jacke",slot:"armor",rw:3,vtd:0,desc:"RW +3"} },
+      { who:"Miriam & Deniz", foe:"Wütender Deniz", item:"Alu-Küchenkiste", desc:"Zwei geschockte Köche (Miriam & Deniz) verteidigen eine schwere Aluminium-Küchenkiste!", share:{name:"🔪 Kochmesser",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🔪 Schweres Hackbeil",slot:"weapon",atk:3,desc:"ATK +3"} },
+      { who:"Hausmeister Bernd", foe:"Sturköpfiger Bernd", item:"Werkzeug-Trolley", desc:"Ein älterer Hausmeister (Bernd) bewacht misstrauisch seinen halb vollen Werkzeug-Trolley!", share:{name:"🔨 Zimmerer-Hammer",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🔨 Vorschlaghammer",slot:"weapon",atk:3,desc:"ATK +3"} }
     ];
 
     // === CORE RPG STATE (PERSISTED AUTOMATICALLY IN LOCALSTORAGE!) ===
     function createInitialState() {
       const stray = STRAY_SPECIES[Math.floor(Math.random() * STRAY_SPECIES.length)];
+      const lockScen = LOCK_SCENARIOS[Math.floor(Math.random() * LOCK_SCENARIOS.length)];
+      const confScen = CONFLICT_SCENARIOS[Math.floor(Math.random() * CONFLICT_SCENARIOS.length)];
       return {
         phase: "surface_init",
-        stray,
+        stray, lockScen, confScen,
         surfaceSteps: 0,
         surfaceRandomDone: false,
-        elenaReunionDone: false,
+        reunionDone: false,
         player: {
           name: "Überlebender", role: "", companion: "", startPlace: "", appearance: "", refPhotoDataUrl: "",
           realPlaces: [],
@@ -327,8 +344,8 @@
           current: "S1", remainingSec: 60 * 60,
           nodes: [
             { id:"S1", x:140, y:175, label:"Dein Startort", type:"clear", visited:true, searched:false, desc:"Hier stehst du mitten im Kollaps." },
-            { id:"S2", x:255, y:95,  label:"Trümmerfeld (NO)", type:"loot", visited:false, searched:false, desc:"Unbekannter Bereich im Nordosten — erst beim Betreten siehst du, was dort liegt.", realDesc:"Ein verbeulter Kombi mit klemmendem Kofferraum & abgeschlossenem Alukoffer — Schlösser knacken oder aufbrechen!" },
-            { id:"S3", x:275, y:235, label:"Seitenstraße (SO)", type:"npc", visited:false, resolved:false, desc:"Unbekannter Bereich im Südosten — aus dem Staub dringen Stimmen.", realDesc:"Zwischen den Trümmern liegt ein stabiler Feuerwehr-Rucksack — doch Elena & Marko beanspruchen ihn!" },
+            { id:"S2", x:255, y:95,  label:"Trümmerfeld (NO)", type:"loot", visited:false, searched:false, desc:"Unbekannter Bereich im Nordosten — erst beim Betreten siehst du, was dort liegt.", realDesc: lockScen.desc },
+            { id:"S3", x:275, y:235, label:"Seitenstraße (SO)", type:"npc", visited:false, resolved:false, desc:"Unbekannter Bereich im Südosten — aus dem Staub dringen Stimmen.", realDesc: confScen.desc },
             { id:"S4", x:155, y:70,  label:"Hinterhof (N)", type:"pet", visited:false, resolved:false, desc:"Unbekannter Bereich im Norden — etwas bewegt sich zwischen Kisten.", realDesc: stray.desc },
             { id:"S5", x:425, y:165, label:"🪜 Leuchtende Treppe", type:"stairs", visited:true, desc:"Bläulich leuchtende Treppe tief in den Boden — Abstieg zu Ebene 1!" }
           ],
@@ -377,8 +394,10 @@
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (parsed && parsed.player && parsed.surfaceMap && parsed.floor1Map) {
-          const def = createInitialState().player.skills;
-          parsed.player.skills = { ...def, ...(parsed.player.skills || {}) };
+          const init = createInitialState();
+          parsed.player.skills = { ...init.player.skills, ...(parsed.player.skills || {}) };
+          if (!parsed.lockScen) parsed.lockScen = init.lockScen;
+          if (!parsed.confScen) parsed.confScen = init.confScen;
           STATE = parsed; return true;
         }
       } catch {}
@@ -935,8 +954,8 @@
       const osmPlaces = await fetchRealPlaceContext(p.startPlace);
       p.realPlaces = osmPlaces;
       STATE.surfaceMap.nodes[0].label = p.startPlace.slice(0, 22);
-      if (osmPlaces.length > 0) { STATE.surfaceMap.nodes[1].label = `Bei ${osmPlaces[0].name}`.slice(0, 22); STATE.surfaceMap.nodes[1].realDesc = `Wo eben noch „${osmPlaces[0].name}“ stand, liegt ein verbeulter Kombi mit klemmendem Kofferraum & Alukoffer!`; }
-      if (osmPlaces.length > 1) { STATE.surfaceMap.nodes[2].label = `Bei ${osmPlaces[1].name}`.slice(0, 22); STATE.surfaceMap.nodes[2].realDesc = `Nahe „${osmPlaces[1].name}“ liegt ein Feuerwehr-Rucksack — doch Elena & Marko beanspruchen ihn!`; }
+      if (osmPlaces.length > 0) { STATE.surfaceMap.nodes[1].label = `Bei ${osmPlaces[0].name}`.slice(0, 22); STATE.surfaceMap.nodes[1].realDesc = `Nahe „${osmPlaces[0].name}“: ${STATE.lockScen.desc}`; }
+      if (osmPlaces.length > 1) { STATE.surfaceMap.nodes[2].label = `Bei ${osmPlaces[1].name}`.slice(0, 22); STATE.surfaceMap.nodes[2].realDesc = `Nahe „${osmPlaces[1].name}“: ${STATE.confScen.desc}`; }
       if (osmPlaces.length > 2) { STATE.surfaceMap.nodes[3].label = `Bei ${osmPlaces[2].name}`.slice(0, 22); STATE.surfaceMap.nodes[3].realDesc = `Nahe „${osmPlaces[2].name}“: ${STATE.stray.desc}`; }
 
       syncAll(); fitAll(); renderMap("S1");
@@ -963,17 +982,18 @@
       updateViews(24, "👁️ Live-Feed startet auf Ebene 1 (+24 Zuschauer)!");
       addComicPanel("assets/e1_treppe.jpg", "ABSTIEG · EBENE 1 (72:00:00)", `${STATE.player.name}: „Kein Zurück mehr.“`, "🎺 KI: „Willkommen im Dungeon!“", true);
 
-      // ECHTE KONSEQUENZ VON DER OBERFLÄCHE: Elena & Marko Wiedersehen im Safe Room!
-      const elenaRel = STATE.relations.find(r => r.name.includes("Elena"));
+      // ECHTE KONSEQUENZ VON DER OBERFLÄCHE: Wiedersehen im Safe Room!
+      const npcName = STATE.confScen?.who || "Elena & Marko";
+      const npcRel = STATE.relations.find(r => r.name === npcName);
       let reunionTxt = "";
-      if (elenaRel && !STATE.elenaReunionDone) {
-        STATE.elenaReunionDone = true;
-        if (elenaRel.status.includes("Freundlich")) {
+      if (npcRel && !STATE.reunionDone) {
+        STATE.reunionDone = true;
+        if (npcRel.status.includes("Freundlich")) {
           STATE.player.gold += 25;
-          addItem({ name: "🧪 Elenas Heiltrank", slot: "consumable", heal: 16, desc: "Heilt +16 HP" });
-          reunionTxt = `<br/><div class="mt-2 p-2 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-200">🤝 <strong>KONSEQUENZ (Wiedersehen!):</strong> Elena &amp; Marko winken dir im Safe Room erleichtert zu! Weil du oben fair geteilt hast, schenken sie dir <strong>+25 Gold &amp; einen starken Heiltrank (+16 HP)</strong>!</div>`;
-        } else if (elenaRel.status.includes("Eingeschüchtert") || elenaRel.status.includes("Überwältigt") || elenaRel.status.includes("Feindselig")) {
-          reunionTxt = `<br/><div class="mt-2 p-2 rounded bg-rose-500/15 border border-rose-400/50 text-rose-200">😠 <strong>KONSEQUENZ (Wiedersehen!):</strong> Elena &amp; Marko erkennen dich im Safe Room sofort — Marko flüstert den anderen Crawlern etwas zu und verschwindet wütend im Nord-Tunnel. Du hast dir unten bereits Rivalen gemacht!</div>`;
+          addItem({ name: "🧪 Verbündeten-Heiltrank", slot: "consumable", heal: 16, desc: "Heilt +16 HP" });
+          reunionTxt = `<br/><div class="mt-2 p-2 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-200">🤝 <strong>KONSEQUENZ (Wiedersehen!):</strong> ${npcName} winken dir im Safe Room erleichtert zu! Weil du oben fair geblieben bist, teilen sie <strong>+25 Gold &amp; einen starken Heiltrank (+16 HP)</strong> mit dir!</div>`;
+        } else if (npcRel.status.includes("Eingeschüchtert") || npcRel.status.includes("Überwältigt") || npcRel.status.includes("Feindselig")) {
+          reunionTxt = `<br/><div class="mt-2 p-2 rounded bg-rose-500/15 border border-rose-400/50 text-rose-200">😠 <strong>KONSEQUENZ (Wiedersehen!):</strong> ${npcName} erkennen dich im Safe Room sofort — sie flüstern den anderen Crawlern etwas zu und verschwinden wütend im Nord-Tunnel. Du hast dir unten bereits Rivalen gemacht!</div>`;
         }
       }
 
@@ -1226,7 +1246,8 @@
       document.getElementById("btn-go-e1")?.addEventListener("click", descendToFloor1);
       const sLock = (sk, mw) => {
         const c = rollSkillCheck(sk, mw); sel.searched = true;
-        if (c.ok) { addItem({name:"🔧 Schwere Brechstange",slot:"weapon",atk:2,desc:"ATK +2"}); addItem({name:"🧥 Arbeitsjacke",slot:"armor",rw:2,vtd:0,desc:"RW +2"}); addXp(40); renderMap(sel.id); addChatMessage("narrator","🔓 Geöffnet!",`${c.badge}<br/>Du findest eine <strong>Brechstange (ATK +2)</strong> und <strong>Arbeitsjacke (RW +2)</strong> — im Charakter-Tab anlegbar! (+40 XP)`, true); }
+        const ls = STATE.lockScen;
+        if (c.ok) { addItem(ls.loot1); addItem(ls.loot2); addXp(40); renderMap(sel.id); addChatMessage("narrator",`🔓 ${ls.label} geöffnet!`,`${c.badge}<br/>Du findest <strong>${ls.loot1.name}</strong> (${ls.loot1.desc}) und <strong>${ls.loot2.name}</strong> (${ls.loot2.desc}) — im Charakter-Tab anlegbar! (+40 XP)`, true); }
         else { if(sk==="kraft") STATE.player.hp=Math.max(2,STATE.player.hp-2); syncAll(); renderMap(sel.id); addChatMessage("narrator","🔒 Fehlgeschlagen!",`${c.badge}<br/>Das Schloss klemmt endgültig${sk==='kraft'?' (−2 HP)':''}.`, true); }
       };
       document.getElementById("btn-pick")?.addEventListener("click", () => sLock("schloss", 14));
@@ -1250,17 +1271,17 @@
       document.getElementById("pet-fight")?.addEventListener("click", () => { sel.resolved=true; startEncounterFight(info, {name:`Aufgeschreckter ${STATE.stray.kind}`,hp:14,maxHp:14,vtd:12,atk:4}, () => renderMap(sel.id)); });
 
       document.getElementById("dlg-pers")?.addEventListener("click", () => {
-        const c = rollSkillCheck("reden", 14); sel.resolved = true;
-        if (c.ok) { addItem({name:"🔧 Feuerwehr-Brechstange",slot:"weapon",atk:2,desc:"ATK +2"}); addItem({name:"🧪 Verband",slot:"consumable",heal:12,desc:"Heilt +12 HP"}); addXp(45); setRelation("Elena & Marko","😊 Freundlich","text-emerald-400","Fair geteilt!"); renderMap(sel.id); addChatMessage("narrator","🗣️ Überreden geglückt!",`${c.badge}<br/>Ihr teilt fair — du erhältst eine <strong>Brechstange (ATK +2)</strong> &amp; Verband (+45 XP)!`, true); }
-        else { setRelation("Elena & Marko","😐 Misstrauisch","text-amber-400","Behalten den Rucksack."); renderMap(sel.id); addChatMessage("narrator","🗣️ Misslungen",`${c.badge}<br/>Marko schnappt den Rucksack und zieht Elena weg.`, true); }
+        const c = rollSkillCheck("reden", 14), cs = STATE.confScen; sel.resolved = true;
+        if (c.ok) { addItem(cs.share); addItem({name:"🧪 Verband",slot:"consumable",heal:12,desc:"Heilt +12 HP"}); addXp(45); setRelation(cs.who,"😊 Freundlich","text-emerald-400","Fair geteilt!"); renderMap(sel.id); addChatMessage("narrator",`🗣️ ${cs.who} überzeugt!`,`${c.badge}<br/>Ihr teilt den Inhalt (${cs.item}) fair — du erhältst <strong>${cs.share.name}</strong> (${cs.share.desc}) &amp; Verband (+45 XP)!`, true); }
+        else { setRelation(cs.who,"😐 Misstrauisch","text-amber-400",`Behalten ${cs.item}.`); renderMap(sel.id); addChatMessage("narrator","🗣️ Misslungen",`${c.badge}<br/>${cs.who} schnappen ${cs.item} fest an sich und weichen zurück.`, true); }
       });
       document.getElementById("dlg-thr")?.addEventListener("click", () => {
-        const c = rollSkillCheck("drohen", 14); sel.resolved = true;
-        if (c.ok) { addItem({name:"🪓 Feuerwehr-Axt",slot:"weapon",atk:3,desc:"ATK +3"}); addXp(45); setRelation("Elena & Marko","😨 Eingeschüchtert","text-rose-400","Haben dir die Axt überlassen."); renderMap(sel.id); addChatMessage("narrator","😠 Bedrohen geglückt!",`${c.badge}<br/>Marko lässt die <strong>Feuerwehr-Axt (ATK +3)</strong> fallen und weicht zurück!`, true); }
-        else { setRelation("Elena & Marko","😠 Feindselig","text-rose-400","Konflikt eskaliert!"); addChatMessage("narrator","⚔️ Eskaliert!",`${c.badge}<br/>Marko greift an!`, true); startEncounterFight(info, {name:"Panischer Marko",hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem({name:"🪓 Feuerwehr-Axt",slot:"weapon",atk:3,desc:"ATK +3"}); renderMap(sel.id); }); }
+        const c = rollSkillCheck("drohen", 14), cs = STATE.confScen; sel.resolved = true;
+        if (c.ok) { addItem(cs.win); addXp(45); setRelation(cs.who,"😨 Eingeschüchtert","text-rose-400",`Haben dir ${cs.item} überlassen.`); renderMap(sel.id); addChatMessage("narrator","😠 Bedrohen geglückt!",`${c.badge}<br/>${cs.who} lassen <strong>${cs.win.name}</strong> (${cs.win.desc}) fallen und weichen verängstigt zurück!`, true); }
+        else { setRelation(cs.who,"😠 Feindselig","text-rose-400","Konflikt eskaliert!"); addChatMessage("narrator","⚔️ Eskaliert!",`${c.badge}<br/>${cs.foe} lässt sich nicht einschüchtern und greift an!`, true); startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); renderMap(sel.id); }); }
       });
       document.getElementById("dlg-snk")?.addEventListener("click", () => { const c=rollSkillCheck("schleich",13); sel.resolved=true; renderMap(sel.id); addChatMessage("narrator","👤 Schleichen",`${c.badge}`, true); });
-      document.getElementById("dlg-fgt")?.addEventListener("click", () => { sel.resolved=true; startEncounterFight(info, {name:"Panischer Marko",hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem({name:"🪓 Feuerwehr-Axt",slot:"weapon",atk:3,desc:"ATK +3"}); setRelation("Elena & Marko",res==="won"?"😠 Überwältigt":"😐 Geflohen/K.O.","text-rose-400","Konflikt."); renderMap(sel.id); }); });
+      document.getElementById("dlg-fgt")?.addEventListener("click", () => { const cs=STATE.confScen; sel.resolved=true; startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); setRelation(cs.who,res==="won"?"😠 Überwältigt":"😐 Geflohen/K.O.","text-rose-400",`Konflikt um ${cs.item}.`); renderMap(sel.id); }); });
 
       const e1Chest = (sk, mw) => { const c=rollSkillCheck(sk,mw); sel.lockedChest=false; if(c.ok){ STATE.player.gold+=30; STATE.player.boxes++; syncAll(); renderMap(sel.id); addChatMessage("system-ai","🔓 Kiste offen!",`${c.badge}<br/>+30 Gold &amp; +1 Bronze-Lootbox!`, true); } else { if(sk==="kraft") STATE.player.hp=Math.max(2,STATE.player.hp-3); syncAll(); renderMap(sel.id); addChatMessage("narrator","🔒 Fehlgeschlagen!",`${c.badge}`, true); } };
       document.getElementById("e1-pick")?.addEventListener("click", () => e1Chest("schloss", 14));
