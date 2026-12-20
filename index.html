@@ -120,11 +120,11 @@
 
         <div id="ai-settings-box" class="hidden p-2.5 rounded-lg bg-[#090d14] border border-sky-400/50 space-y-2 text-[11px]">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-bold text-sky-300">🤖 Multi-KI Fallback-Kette &amp; Credit-Sparer</div>
-            <label class="flex items-center gap-1 text-[10px] text-emerald-300 cursor-pointer"><input id="ai-eco-chk" type="checkbox" checked class="accent-emerald-400"/> ⚡ Sparmodus (−70 % Credits)</label>
+            <div class="font-bold text-sky-300">🤖 Multi-KI Fallback-Kette &amp; Erzähler-Modus</div>
+            <label class="flex items-center gap-1 text-[10px] text-emerald-300 cursor-pointer" title="Deaktiviert = ausführliche, lebhafte Ortsbeschreibungen (Standard)"><input id="ai-eco-chk" type="checkbox" class="accent-emerald-400"/> ⚡ Sparmodus (kürzere Texte)</label>
           </div>
           <div class="text-slate-400 text-[10px] leading-snug">
-            Füge mehrere KIs hinzu — bei Limit/leeren Credits (429/402) wird <strong>automatisch zur nächsten KI umgeschaltet</strong>! Alle Keys bleiben 100 % lokal im Browser.
+            Füge mehrere KIs hinzu — bei leerem Guthaben wird <strong>automatisch zur nächsten KI umgeschaltet</strong>! Alle Keys bleiben 100 % lokal im Browser. (Hinweis: ChatGPT-Plus/Claude-Pro-Abos enthalten keine API-Credits — dafür ist ein API-Key aus der jeweiligen Console oder <strong>OpenRouter</strong> nötig.)
           </div>
           <!-- Liste der hinterlegten KI-Profile -->
           <div id="ai-profile-list" class="space-y-1"></div>
@@ -134,6 +134,7 @@
               <select id="ai-provider" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]">
                 <option value="gemini">Google Gemini (Standard: 2.5-flash-lite)</option>
                 <option value="openai">OpenAI / ChatGPT (Standard: gpt-4o-mini)</option>
+                <option value="claude">Anthropic Claude (Standard: claude-3-5-haiku-latest)</option>
                 <option value="openrouter">OpenRouter (Claude, Llama, Gemini, GPT…)</option>
                 <option value="custom">Eigene URL (Groq, Mistral, Ollama lokal)</option>
               </select>
@@ -159,9 +160,11 @@
             <input id="chat-input" type="text" placeholder="Was tust oder sagst du? (Schreiben oder 🎤 sprechen)..." class="flex-1 px-3 py-2 rounded-lg bg-[#090d14] border border-[#283852] focus:border-sky-400 outline-none text-xs text-white" />
             <button id="chat-send" class="game-btn px-3.5 py-2 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">Senden</button>
           </div>
-          <div class="flex flex-wrap gap-1 text-[10px]">
+          <div id="habit-suggest" class="hidden p-1.5 rounded-lg bg-amber-400/15 border border-amber-400/60 flex items-center justify-between gap-2 text-[10px]"></div>
+          <div id="quick-chat-bar" class="flex flex-wrap gap-1 text-[10px]">
             <button data-qchat="Ich schaue mich genau um und suche nach Besonderheiten." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">👀 Genau umsehen</button>
             <button data-qchat="Ich prüfe meinen Begleiter und meine Ausrüstung." class="qchat px-2 py-0.5 rounded bg-[#0d1523] border border-[#24334b] hover:border-sky-400 text-slate-300 cursor-pointer">🎒 Status</button>
+            <span id="custom-qchat-wrap" class="contents"></span>
           </div>
         </div>
       </section>
@@ -300,6 +303,7 @@
           <select id="bm-prov" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]">
             <option value="gemini">Google Gemini (2.5-flash-lite)</option>
             <option value="openai">OpenAI / ChatGPT (gpt-4o-mini)</option>
+            <option value="claude">Anthropic Claude (claude-3-5-haiku-latest)</option>
             <option value="openrouter">OpenRouter (Claude/Llama/GPT)</option>
             <option value="custom">Eigene URL (Ollama / Groq)</option>
           </select>
@@ -355,6 +359,8 @@
         aiTone: "dcc", // dcc | grim | classic
         tut: { look: false, lock: false, social: false, pet: false, gear: false },
         prologLog: { lock: "", conflict: "", animal: "" },
+        actionHabits: {},
+        customQuickBtns: [],
         surfaceSteps: 0,
         surfaceRandomDone: false,
         reunionDone: false,
@@ -457,6 +463,8 @@
           if (!parsed.aiTone) parsed.aiTone = "dcc";
           if (!parsed.tut) parsed.tut = init.tut;
           if (!parsed.prologLog) parsed.prologLog = { lock: "", conflict: "", animal: "" };
+          if (!parsed.actionHabits) parsed.actionHabits = {};
+          if (!parsed.customQuickBtns) parsed.customQuickBtns = [];
           STATE = parsed; return true;
         }
       } catch {}
@@ -531,10 +539,10 @@
       syncAll();
     }
 
-    // === MULTI-AI FALLBACK CHAIN + CREDIT OPTIMIZER ===
+    // === MULTI-AI FALLBACK CHAIN + HONEST ERROR DIAGNOSTICS + CLAUDE SUPPORT ===
     let AUTO_TTS = false, activeAudio = null;
-    const DEFAULT_MODELS = { gemini: "gemini-2.5-flash-lite", openai: "gpt-4o-mini", openrouter: "google/gemini-2.0-flash-lite-001", custom: "llama3.1" };
-    let ECO_MODE = localStorage.getItem("dcc_ai_eco") !== "false";
+    const DEFAULT_MODELS = { gemini: "gemini-2.5-flash-lite", openai: "gpt-4o-mini", claude: "claude-3-5-haiku-latest", openrouter: "google/gemini-2.0-flash-lite-001", custom: "llama3.1" };
+    let ECO_MODE = localStorage.getItem("dcc_ai_eco") === "true"; // Standard = AUS (Atmosphärisch & lebhaft!)
     let AI_STATS = { calls: 0, estTokens: 0, lastActive: null };
     let AI_PROFILES = [];
     try {
@@ -624,10 +632,59 @@
       return clean.trim().replace(/\n/g, "<br/>") + pillBar;
     }
 
-    async function callSelectedChatAI(sysPrompt, history) {
+    async function extractApiError(res) {
+      let raw = "";
+      try { raw = await res.text(); } catch {}
+      let detail = "";
+      try {
+        const j = JSON.parse(raw);
+        detail = j?.error?.message || j?.message || j?.detail || "";
+      } catch { detail = raw; }
+      detail = String(detail || "").replace(/\s+/g, " ").trim().slice(0, 150);
+      const low = detail.toLowerCase();
+      if (res.status === 401 || res.status === 403) return { code: res.status, kind: "auth", msg: `Key ungültig/gesperrt (HTTP ${res.status}): ${detail || "Bitte API-Key prüfen."}` };
+      if (res.status === 404) return { code: res.status, kind: "model", msg: `Modell nicht gefunden (HTTP 404): ${detail || "Modellnamen prüfen."}` };
+      if (res.status === 402 || /insufficient_quota|credit|billing|balance|exceeded your current quota/.test(low)) {
+        return { code: res.status, kind: "quota", msg: `API-Guthaben leer (HTTP ${res.status} — Hinweis: normales Chat-Abo ≠ API-Credits): ${detail}` };
+      }
+      if (res.status === 429) return { code: 429, kind: "ratelimit", msg: `Kurzzeit-Rate-Limit (HTTP 429, kurz warten): ${detail}` };
+      return { code: res.status, kind: "other", msg: `HTTP ${res.status}: ${detail || "Unbekannter API-Fehler"}` };
+    }
+
+    async function pingAiProvider(prov, key, url, mod) {
+      const model = mod || DEFAULT_MODELS[prov];
+      if (prov === "gemini") {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: "Antworte nur mit OK" }] }], generationConfig: { maxOutputTokens: 5 } })
+        });
+        return res.ok ? { ok: true, model } : { ok: false, ...(await extractApiError(res)) };
+      } else if (prov === "claude") {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": key,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true"
+          },
+          body: JSON.stringify({ model, max_tokens: 8, messages: [{ role: "user", content: "OK" }] })
+        });
+        return res.ok ? { ok: true, model } : { ok: false, ...(await extractApiError(res)) };
+      } else {
+        const base = prov === "openai" ? "https://api.openai.com/v1" : (prov === "openrouter" ? "https://openrouter.ai/api/v1" : url.replace(/\/$/, ""));
+        const headers = { "Content-Type": "application/json" };
+        if (key) headers["Authorization"] = `Bearer ${key}`;
+        if (prov === "openrouter") { headers["HTTP-Referer"] = location.origin; headers["X-Title"] = "Dungeon Crawler RPG"; }
+        const res = await fetch(`${base}/chat/completions`, { method: "POST", headers, body: JSON.stringify({ model, messages: [{ role: "user", content: "OK" }], max_tokens: 5 }) });
+        return res.ok ? { ok: true, model } : { ok: false, ...(await extractApiError(res)) };
+      }
+    }
+
+    async function callSelectedChatAI(sysPrompt, history, maxOutOverride = null) {
       if (!hasActiveAI()) return null;
       const now = Date.now();
-      const maxOut = ECO_MODE ? 185 : 320;
+      const maxOut = maxOutOverride || (ECO_MODE ? 220 : 480);
       const switchedFrom = [];
 
       for (let i = 0; i < AI_PROFILES.length; i++) {
@@ -642,11 +699,34 @@
               body: JSON.stringify({
                 systemInstruction: { parts: [{ text: sysPrompt }] },
                 contents: history.map(m => ({ role: m.role, parts: [{ text: m.text }] })),
-                generationConfig: { maxOutputTokens: maxOut, temperature: 0.75 }
+                generationConfig: { maxOutputTokens: maxOut, temperature: 0.8 }
               })
             });
-            if (!res.ok) throw new Error("HTTP " + res.status);
+            if (!res.ok) throw await extractApiError(res);
             text = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+          } else if (prof.provider === "claude") {
+            // Anthropic verlangt abwechselnde user/assistant Rollen beginnend mit user
+            const rawMsgs = history.map(m => ({ role: m.role === "model" ? "assistant" : "user", content: m.text || "…" }));
+            const claudeMsgs = [];
+            for (const m of rawMsgs) {
+              if (!claudeMsgs.length && m.role !== "user") claudeMsgs.push({ role: "user", content: "Setze die Geschichte fort." });
+              if (claudeMsgs.length && claudeMsgs[claudeMsgs.length - 1].role === m.role) claudeMsgs[claudeMsgs.length - 1].content += "\n" + m.content;
+              else claudeMsgs.push({ ...m });
+            }
+            if (!claudeMsgs.length) claudeMsgs.push({ role: "user", content: "Beginne die Szene." });
+            res = await fetch("https://api.anthropic.com/v1/messages", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-api-key": prof.key,
+                "anthropic-version": "2023-06-01",
+                "anthropic-dangerous-direct-browser-access": "true"
+              },
+              body: JSON.stringify({ model, max_tokens: maxOut, system: sysPrompt, messages: claudeMsgs })
+            });
+            if (!res.ok) throw await extractApiError(res);
+            const cData = await res.json();
+            text = (cData?.content || []).filter(c => c.type === "text").map(c => c.text).join("\n") || null;
           } else {
             const baseUrl = prof.provider === "openai" ? "https://api.openai.com/v1" : (prof.provider === "openrouter" ? "https://openrouter.ai/api/v1" : prof.customUrl.replace(/\/$/, ""));
             const headers = { "Content-Type": "application/json" };
@@ -655,30 +735,35 @@
             const msgs = [{ role: "system", content: sysPrompt }].concat(history.map(m => ({ role: m.role === "model" ? "assistant" : "user", content: m.text })));
             res = await fetch(`${baseUrl}/chat/completions`, {
               method: "POST", headers,
-              body: JSON.stringify({ model, messages: msgs, max_tokens: maxOut, temperature: 0.75 })
+              body: JSON.stringify({ model, messages: msgs, max_tokens: maxOut, temperature: 0.8 })
             });
-            if (!res.ok) throw new Error("HTTP " + res.status);
+            if (!res.ok) throw await extractApiError(res);
             text = (await res.json())?.choices?.[0]?.message?.content || null;
           }
           if (text) {
             AI_STATS.calls++;
             AI_STATS.estTokens += Math.round((sysPrompt.length + history.reduce((a,m)=>a+m.text.length,0) + text.length) / 4);
             AI_STATS.lastActive = `${prof.provider.toUpperCase()} (${model})`;
+            prof.lastErr = ""; prof.cooldownUntil = 0;
             renderAiProfiles(); updateAiModeUI();
-            const swNote = switchedFrom.length ? `<div class="text-[10px] text-amber-300 font-mono mb-1">⚡ Auto-Switch: ${switchedFrom.join(", ")} erschöpft → aktiv: #${i+1} ${prof.provider.toUpperCase()}</div>` : "";
+            const swNote = switchedFrom.length ? `<div class="text-[10px] text-amber-300 font-mono mb-1">⚡ Auto-Switch: ${switchedFrom.join(", ")} → aktiv: #${i+1} ${prof.provider.toUpperCase()}</div>` : "";
             return swNote + text;
           }
-          throw new Error("Leere Antwort");
+          throw { kind: "empty", msg: "Leere Antwort erhalten" };
         } catch (err) {
-          const msg = String(err.message || err);
-          prof.lastErr = /429|402/.test(msg) ? "Limit/Credits leer" : msg.slice(0, 18);
-          prof.cooldownUntil = now + 10 * 60 * 1000; // 10 Min. überspringen!
-          switchedFrom.push(`#${i+1} ${prof.provider.toUpperCase()} (${prof.lastErr})`);
+          const kind = err?.kind || "network";
+          const detail = err?.msg || String(err?.message || err);
+          prof.lastErr = detail.slice(0, 42);
+          // Nur bei echtem Guthaben-Ende 10 Min. sperren; bei Kurzzeit-Rate-Limit 30 Sek.; bei Key/Modell/Netzwerk keine 10-Min-Sperre!
+          if (kind === "quota") prof.cooldownUntil = now + 10 * 60 * 1000;
+          else if (kind === "ratelimit") prof.cooldownUntil = now + 30 * 1000;
+          else prof.cooldownUntil = 0;
+          switchedFrom.push(`#${i+1} ${prof.provider.toUpperCase()}: ${detail}`);
           saveAiProfiles();
         }
       }
       if (switchedFrom.length) {
-        addChatMessage("narrator", "⚠️ Alle KI-Profile erschöpft", `Automatisch übersprungen: ${switchedFrom.join(" → ")}. Nutze vorerst den kostenlosen Offline-Erzähler (oder prüfe ⚙️ KI)!`, false, null, false);
+        addChatMessage("narrator", "⚠️ KI-Antwort fehlgeschlagen (Offline-Fallback)", `<span class="text-rose-300">${switchedFrom.join("<br/>")}</span><br/><span class="text-[10px] text-slate-400">💡 Prüfe unter <strong>⚙️ KI</strong> Key, Modell oder nutze <strong>OpenRouter</strong> (alle Modelle inkl. Claude mit 1 Key).</span>`, false, null, false);
       }
       return null;
     }
@@ -1012,7 +1097,7 @@
         }
       }
 
-      updateViews(0); renderComic(); saveState();
+      updateViews(0); renderComic(); renderCustomQuickButtons(); saveState();
     }
 
     // === PROLOG & FLOOR 1 TRANSITION ===
@@ -1035,6 +1120,18 @@
       syncAll(); fitAll(); renderMap("S1");
 
       const realSnippet = osmPlaces.length ? `<br/><span class="text-sky-300">📍 Echte Umgebung erkannt:</span> Wo eben noch <strong>${osmPlaces.slice(0, 4).map(x => x.name).join(", ")}</strong> standen, sind jetzt nur noch Trümmer und Staub!` : "";
+      if (hasActiveAI()) {
+        const th = document.createElement("div"); th.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2"; th.textContent = "🎙️ KI-Erzähler beschreibt deinen realen Standort…";
+        document.getElementById("chat-feed").appendChild(th);
+        const osmStr = osmPlaces.length ? osmPlaces.slice(0, 5).map(x => `${x.name}${x.kind ? ' ('+x.kind+')' : ''}`).join(", ") : "umliegende Geschäfte und Straßen";
+        const introSys = `Du bist ein herausragender deutscher Rollenspiel-Erzähler im Stil von Dungeon Crawler Carl (atmosphärisch, bildhaft, sinnlich, filmreif, trocken-realistisch). Beschreibe in 2 kurzen, sehr konkreten Absätzen den Moment unmittelbar nach dem lautlosen Einsturz aller Gebäude an dem echten Ort "${p.startPlace}" (echte Läden/Orte in der Nähe: ${osmStr}). Hauptfigur: ${p.name} (${p.role}${p.companion ? ', begleitet von '+p.companion : ''}). Nutze dein reales Ortswissen über "${p.startPlace}" (Straßenbild, Geräusche, Gerüche, Staub, flackernde Reklame, konkrete Details zum Interagieren, in der Ferne eine bläulich leuchtende Treppe in den Boden). Handle NIE für den Spieler. Ende mit "Was tust du?".`;
+        const aiIntro = await callSelectedChatAI(introSys, [{ role: "user", text: `Starte die Szene an meinem Standort: ${p.startPlace}.` }], 520);
+        th.remove();
+        if (aiIntro) {
+          addChatMessage("narrator", `🎙️ KI-Erzähler · ${p.startPlace}`, applyAiCommands(aiIntro) + `${realSnippet}<br/><span class="text-[10px] text-amber-300/90">🗺️ Deine Oberflächen-Karte ist aktiv — erkunde die Bereiche oder steige zur Treppe hinab.</span>`, true);
+          return;
+        }
+      }
       addChatMessage("narrator", `🎙️ Erzähler · ${p.startPlace}`, `Der Boden unter <strong>${p.startPlace}</strong> bebt — dann stürzen sämtliche Gebäude um dich herum lautlos ein.${realSnippet}<br/><br/><strong>🗺️ Deine Oberflächen-Karte ist aktiv:</strong> Erkunde die unbekannten Bereiche (jede Station hat ihre eigene Hörbuch-Vertonung!) oder lauf zur <strong>🪜 leuchtenden Treppe</strong>. Deine erste Graphic-Novel-Seite entsteht als Zusammenfassung direkt nach deinem Abstieg!<br/><strong>Was tust du?</strong>`, true);
     }
 
@@ -1122,27 +1219,109 @@
         `<strong>Stufe um Stufe schließt sich über dir die Decke.</strong> Vor dir liegt <strong>Safe Room #1-01</strong> (+1 Bronze-Lootbox &amp; <strong>🔍 Analyse-Linse</strong>).<br/>${toneGreet}${scanNote}<br/><span class="text-amber-300">📖 <strong>Seite #01 deiner Graphic Novel</strong> („Dein Anfang“) wurde soeben als Zusammenfassung gezeichnet!</span><br/><span class="text-emerald-300">🎓 Der <strong>Safe-Room Guide</strong> ist jetzt aktiv!</span>${reunionTxt}`, true, "assets/audio/descent_e1.wav");
     }
 
+    // === LERNENDE SCHNELL-BUTTONS (AB 3. WIEDERHOLUNG) ===
+    const HABIT_RULES = [
+      { key: "inspect_enemy", rx: /(gegner|boss|ziel|wesen|monster).*(untersuch|analys|scann|prüf)|schwachstell|schwäche/i, label: "🔍 Gegner untersuchen", prompt: "Ich untersuche den Gegner zuerst genau auf Schwachstellen und Bewegungsmuster." },
+      { key: "search_traps",  rx: /falle|fallen|hinterhalt|gefahr.*prüf|sicher.*prüf/i, label: "⚠️ Nach Fallen suchen", prompt: "Ich prüfe den Bereich vorsichtig auf Fallen und mögliche Hinterhalte." },
+      { key: "friendly_talk", rx: /friedlich|beruhig|verhandel|überred|rede mit|sprech.*an|deeskal/i, label: "🗣️ Friedlich ansprechen", prompt: "Ich hebe die Hände, bleibe ruhig und versuche friedlich ins Gespräch zu kommen." },
+      { key: "ask_info",      rx: /frag.*nach|ausfrag|was weißt du|wohin|erzähl.*mir|informationen/i, label: "💬 Nach Infos fragen", prompt: "Ich frage gezielt nach Informationen über die Umgebung, Gefahren und den Weg." },
+      { key: "loot_search",   rx: /durchsuch|plünder|taschen.*prüf|trümmer.*such|nach.*loot/i, label: "🎒 Gründlich durchsuchen", prompt: "Ich durchsuche die Umgebung und Trümmer gründlich nach brauchbaren Gegenständen." },
+      { key: "sneak_scout",   rx: /späh|schleich|lausche|horch|vorsichtig.*schau|deckung/i, label: "👤 Vorsichtig spähen", prompt: "Ich bleibe in Deckung, lausche kurz und spähe vorsichtig voraus." }
+    ];
+
+    function renderCustomQuickButtons() {
+      const wrap = document.getElementById("custom-qchat-wrap");
+      if (!wrap) return;
+      const list = STATE.customQuickBtns || [];
+      wrap.innerHTML = list.map((b, i) => `
+        <span class="inline-flex items-center rounded bg-amber-400/15 border border-amber-400/50 text-amber-200 overflow-hidden">
+          <button data-cq-run="${i}" class="px-2 py-0.5 hover:bg-amber-400/25 cursor-pointer font-semibold" title="${b.prompt.replace(/"/g,'&quot;')}">${b.label}</button>
+          <button data-cq-del="${i}" class="px-1 py-0.5 text-amber-300/70 hover:text-rose-300 border-l border-amber-400/30 cursor-pointer" title="Schaltfläche entfernen">×</button>
+        </span>
+      `).join("");
+      wrap.querySelectorAll("[data-cq-run]").forEach(btn => btn.addEventListener("click", () => {
+        const item = STATE.customQuickBtns[parseInt(btn.getAttribute("data-cq-run"), 10)];
+        if (item) handlePlayerChat(item.prompt, true);
+      }));
+      wrap.querySelectorAll("[data-cq-del]").forEach(btn => btn.addEventListener("click", () => {
+        STATE.customQuickBtns.splice(parseInt(btn.getAttribute("data-cq-del"), 10), 1);
+        renderCustomQuickButtons(); saveState();
+      }));
+    }
+
+    function showHabitSuggestion(key, habit) {
+      const box = document.getElementById("habit-suggest");
+      if (!box) return;
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div class="text-amber-200 leading-snug">💡 Du nutzt <strong>„${habit.label}“</strong> oft (${habit.count}×). Als feste Schnell-Schaltfläche anlegen?</div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="habit-yes" class="px-2 py-0.5 rounded bg-emerald-400 text-[#071320] font-bold cursor-pointer">✅ Ja</button>
+          <button id="habit-no" class="px-2 py-0.5 rounded bg-[#131d2e] border border-[#2b3c58] text-slate-300 cursor-pointer">✕ Nein</button>
+        </div>
+      `;
+      box.querySelector("#habit-yes")?.addEventListener("click", () => {
+        STATE.customQuickBtns = STATE.customQuickBtns || [];
+        if (!STATE.customQuickBtns.some(b => b.key === key)) {
+          STATE.customQuickBtns.push({ key, label: habit.label, prompt: habit.prompt });
+        }
+        box.classList.add("hidden");
+        renderCustomQuickButtons(); saveState();
+      });
+      box.querySelector("#habit-no")?.addEventListener("click", () => { box.classList.add("hidden"); saveState(); });
+    }
+
+    function trackPlayerHabit(rawText) {
+      const clean = rawText.trim();
+      if (clean.length < 4 || /^(ich schaue mich genau um|ich prüfe meinen begleiter)/i.test(clean)) return;
+      if (!STATE.actionHabits) STATE.actionHabits = {};
+      let key = "", label = "", prompt = clean;
+      const matched = HABIT_RULES.find(r => r.rx.test(clean));
+      if (matched) {
+        key = matched.key; label = matched.label; prompt = matched.prompt;
+      } else {
+        const norm = clean.toLowerCase().replace(/[^a-zäöüß0-9\s]/g, "").replace(/\s+/g, " ").trim().split(" ").slice(0, 5).join(" ");
+        if (norm.length < 4) return;
+        key = "phrase:" + norm;
+        label = "⚡ " + (clean.length > 26 ? clean.slice(0, 24).trim() + "…" : clean);
+      }
+      if ((STATE.customQuickBtns || []).some(b => b.key === key)) return;
+      const h = STATE.actionHabits[key] || { count: 0, label, prompt, asked: false };
+      h.count++; h.label = label; h.prompt = prompt;
+      STATE.actionHabits[key] = h;
+      if (h.count >= 3 && !h.asked) {
+        h.asked = true;
+        showHabitSuggestion(key, h);
+      }
+      saveState();
+    }
+
     // === CHAT HANDLER WITH AI-TO-HUD SYNC ===
-    async function handlePlayerChat(userText) {
+    async function handlePlayerChat(userText, fromCustomBtn = false) {
       const txt = userText.trim(); if (!txt) return;
       if (STATE.phase === "surface_init") { completeProlog(txt.split(/[,.\-]/)[0].trim().slice(0,22)||"Überlebender", "Alltags-Überlebender", "", txt, "", ""); return; }
+      if (!fromCustomBtn) trackPlayerHabit(txt);
       addChatMessage("user", `🧑 ${STATE.player.name}`, txt);
       const map = activeMap(), curNode = map.nodes.find(n => n.id === map.current), p = STATE.player, st = calcStats();
       if (STATE.phase === "surface_explore" && /treppe|runter|hinab|abstieg/i.test(txt)) { openBorantTerminal(); return; }
 
-      const isSimpleLook = ECO_MODE && /^(ich schaue mich|umsehen|genau umsehen)/i.test(txt);
-      if (hasActiveAI() && !isSimpleLook) {
+      if (hasActiveAI()) {
         const th = document.createElement("div"); th.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2"; th.textContent = "🎲 KI-Spielleiter denkt nach…";
         document.getElementById("chat-feed").appendChild(th);
         try {
-          const osmList = p.realPlaces.slice(0,3).map(x=>x.name).join(", ");
-          const toneMap = { dcc: "zynisch, sarkastisch, DCC-Galgenhumor", grim: "düster, ernst, hartes Überlebensdrama", classic: "sachlich, klassischer Fantasy-SL" };
-          const sys = `DCC-RPG SL (DE, 2-4 Sätze, Stil: ${toneMap[STATE.aiTone || 'dcc']}, nie für Spieler handeln, Ende "Was tust du?"). Skills: gegen Menschen NUR Überreden/Einschüchtern/Menschenkenntnis (NIE Tierführung — Tierführung gilt NUR für Tiere/tierähnliche Wesen!). Tags bei Effekt: [HP:±N] [XP:+N] [GOLD:±N] [VIEWS:±N] [LOOT:Name|weapon/armor/acc/consumable|atk:2/rw:2/heal:12] [REL:Name|Status|Grund]. Stand: ${p.name} Lvl${p.lvl} HP${p.hp}/${p.maxHp} ATK+${st.atk} RW${st.rw} Ort:"${curNode.label}"(${STATE.phase})${osmList?' Nähe:'+osmList:''}.`;
-          const maxHist = ECO_MODE ? 4 : 7;
-          const hist = STATE.chatLog.slice(-maxHist).map(m => ({ role: m.role === "user" ? "user" : "model", text: m.html.replace(/<[^>]+>/g," ").trim().slice(0, ECO_MODE ? 200 : 380) }));
+          const osmList = p.realPlaces.slice(0,5).map(x=>x.name).join(", ");
+          const toneMap = { dcc: "bildhaft, sinnlich, mit trockenem DCC-Galgenhumor", grim: "düster, ernst, atmosphärisches Überlebensdrama", classic: "lebendig, anschaulich, klassischer Pen-&-Paper-SL" };
+          const lenHint = ECO_MODE ? "3-4 prägnante, bildhafte Sätze" : "5-8 lebhafte, konkrete Sätze mit Sinneseindrücken (Geräusche, Gerüche, Licht, echte Details des Orts & greifbare Dinge zum Interagieren)";
+          const sys = `Du bist ein erstklassiger deutscher Pen-&-Paper-SL (Dungeon Crawler Carl + Splittermond). Länge: ${lenHint}. Stil: ${toneMap[STATE.aiTone || 'dcc']}. Beziehe dich konkret auf den echten Ort "${p.startPlace || curNode.label}"${osmList ? ' und echte Orte in der Nähe ('+osmList+')' : ''} sowie den aktuellen Bereich "${curNode.label}" (${curNode.desc}). Handle NIE für den Spieler und ende mit "Was tust du?". Skills: gegen Menschen NUR Überreden/Einschüchtern/Menschenkenntnis (NIE Tierführung — Tierführung gilt NUR für Tiere/tierähnliche Wesen!). Optionale Spiel-Tags bei Effekt: [HP:±N] [XP:+N] [GOLD:±N] [VIEWS:±N] [LOOT:Name|weapon/armor/acc/consumable|atk:2/rw:2/heal:12] [REL:Name|Status|Grund]. Stand: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} ATK+${st.atk} RW${st.rw} Phase:${STATE.phase}.`;
+          const maxHist = ECO_MODE ? 5 : 8;
+          const hist = STATE.chatLog.slice(-maxHist).map(m => ({ role: m.role === "user" ? "user" : "model", text: m.html.replace(/<[^>]+>/g," ").trim().slice(0, ECO_MODE ? 240 : 480) }));
           const rep = await callSelectedChatAI(sys, hist);
           th.remove();
-          if (rep) { addChatMessage("narrator", "🎙️ KI-Spielleiter", applyAiCommands(rep), true); return; }
+          if (rep) {
+            if (/umseh|schau|such|blick|besonder/i.test(txt)) { practiceSkill("wahrnehmung", 1); if (STATE.tut) STATE.tut.look = true; syncAll(); }
+            addChatMessage("narrator", `🎙️ KI-Spielleiter · ${curNode.label}`, applyAiCommands(rep), true);
+            return;
+          }
         } catch { th.remove(); }
       }
 
@@ -1345,7 +1524,7 @@
       }
       info.innerHTML = `<div class="flex justify-between"><strong class="text-white">${sel.id}: ${sel.label}</strong><span class="text-[10px] text-slate-400">${sel.id===map.current?'📍 Standort':'🎯 Ziel'}</span></div><div class="text-slate-300">${sel.desc}</div>${actHtml}${routeHtml}`;
 
-      document.getElementById("walk-btn")?.addEventListener("click", () => {
+      document.getElementById("walk-btn")?.addEventListener("click", async () => {
         const fromLbl = byId[map.current].label;
         map.current = sel.id; map.remainingSec -= route.totalMin * 60;
         route.edges.forEach(e => e.explored = true);
@@ -1356,7 +1535,22 @@
         syncAll(); centerOn(sel.id); renderMap(sel.id);
         const surfaceAudioMap = { S2: "assets/audio/surface_lock.wav", S3: "assets/audio/surface_conflict.wav", S4: "assets/audio/surface_animal.wav", S5: "assets/audio/surface_stairs.wav" };
         const clipUrl = STATE.phase === "surface_explore" ? (surfaceAudioMap[sel.id] || null) : null;
-        addChatMessage("narrator", `🎙️ Erzähler · ${sel.label}`, `Du läufst von <strong>${fromLbl}</strong> zu <strong>${sel.label}</strong> (−${route.totalMin} Min.). ${sel.desc}`, true, clipUrl);
+        if (hasActiveAI()) {
+          const th = document.createElement("div"); th.className = "text-[11px] font-mono text-sky-400 animate-pulse px-2"; th.textContent = `🎙️ Beschreibe Ankunft bei ${sel.label}…`;
+          document.getElementById("chat-feed").appendChild(th);
+          const p = STATE.player;
+          const osmStr = p.realPlaces.slice(0,4).map(x=>x.name).join(", ");
+          const walkSys = `Du bist ein bildhafter deutscher Pen-&-Paper-Erzähler (DCC-Atmosphäre). Beschreibe in 3-5 sinnlichen, konkreten Sätzen die Ankunft von ${p.name} bei "${sel.label}" (Startort: ${p.startPlace}${osmStr?', echte Nähe: '+osmStr:''}, Phase: ${STATE.phase}). Greife unbedingt diese Kernsituation auf: "${sel.desc}". Beschreibe Geräusche, Licht und greifbare Details. Handle NIE für den Spieler. Ende mit "Was tust du?".`;
+          const aiWalk = await callSelectedChatAI(walkSys, [{ role: "user", text: `Ich gehe von ${fromLbl} zu ${sel.label} (${route.totalMin} Min.).` }], ECO_MODE ? 200 : 380);
+          th.remove();
+          if (aiWalk) {
+            addChatMessage("narrator", `🎙️ KI-Erzähler · ${sel.label}`, `<div class="text-[10px] font-mono text-amber-300 mb-1">🚶 ${fromLbl} → ${sel.label} (−${route.totalMin} Min.)</div>` + applyAiCommands(aiWalk), true, clipUrl);
+          } else {
+            addChatMessage("narrator", `🎙️ Erzähler · ${sel.label}`, `Du läufst von <strong>${fromLbl}</strong> zu <strong>${sel.label}</strong> (−${route.totalMin} Min.). ${sel.desc}`, true, clipUrl);
+          }
+        } else {
+          addChatMessage("narrator", `🎙️ Erzähler · ${sel.label}`, `Du läufst von <strong>${fromLbl}</strong> zu <strong>${sel.label}</strong> (−${route.totalMin} Min.). ${sel.desc}`, true, clipUrl);
+        }
         if (STATE.phase === "surface_explore") {
           STATE.surfaceSteps++;
           if ((!STATE.surfaceRandomDone && (STATE.surfaceSteps >= 2 || Math.random() < 0.65)) || (STATE.surfaceRandomDone && Math.random() < 0.30)) {
@@ -1544,20 +1738,10 @@
       if (prov === "custom" ? !url : !key) { bmStatus.innerHTML = `<span class="text-amber-300">Bitte zuerst Key (bzw. URL) eingeben.</span>`; return; }
       bmStatus.innerHTML = `<span class="text-sky-300">⏳ Teste Verbindung zu ${prov.toUpperCase()} (${mod})…</span>`;
       try {
-        let res;
-        if (prov === "gemini") {
-          res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mod)}:generateContent?key=${encodeURIComponent(key)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts: [{ text: "Antworte nur mit OK" }] }], generationConfig: { maxOutputTokens: 5 } })
-          });
-        } else {
-          const base = prov === "openai" ? "https://api.openai.com/v1" : (prov === "openrouter" ? "https://openrouter.ai/api/v1" : url.replace(/\/$/, ""));
-          const headers = { "Content-Type": "application/json" }; if (key) headers["Authorization"] = `Bearer ${key}`;
-          res = await fetch(`${base}/chat/completions`, { method: "POST", headers, body: JSON.stringify({ model: mod, messages: [{ role: "user", content: "OK" }], max_tokens: 5 }) });
-        }
-        if (res.ok) bmStatus.innerHTML = `<span class="text-emerald-400 font-bold">🟢 Verbunden! ${prov.toUpperCase()} (${mod}) ist einsatzbereit.</span>`;
-        else { const et = await res.text().catch(()=>""); bmStatus.innerHTML = `<span class="text-rose-400">🔴 HTTP ${res.status}: ${et.slice(0,95).replace(/</g,'&lt;')}</span>`; }
-      } catch (e) { bmStatus.innerHTML = `<span class="text-rose-400">🔴 Netzwerkfehler: ${String(e.message||e)}</span>`; }
+        const r = await pingAiProvider(prov, key, url, mod);
+        if (r.ok) bmStatus.innerHTML = `<span class="text-emerald-400 font-bold">🟢 Verbunden! ${prov.toUpperCase()} (${r.model}) ist einsatzbereit.</span>`;
+        else bmStatus.innerHTML = `<span class="text-rose-400">🔴 ${String(r.msg||"Fehler").replace(/</g,'&lt;')}</span>`;
+      } catch (e) { bmStatus.innerHTML = `<span class="text-rose-400">🔴 Netzwerk/CORS-Fehler: ${String(e.message||e)}</span>`; }
     });
     document.getElementById("bm-add")?.addEventListener("click", () => {
       const prov = bmProv.value, key = bmKey.value.trim(), url = bmUrl.value.trim(), mod = bmModel.value.trim();
@@ -1618,13 +1802,53 @@
             <label class="px-2 py-1 rounded bg-[#131d2e] border border-[#2b3c58] hover:border-sky-400 cursor-pointer">📷 Foto als Charakter-Vorlage<input id="p-photo" type="file" accept="image/*" class="hidden"/></label>
             <span id="p-photo-name" class="text-slate-400 truncate">Kein Foto</span>
           </div>
+          <!-- KI DIREKT AB START VERBINDEN -->
+          <div class="p-2 rounded-lg bg-[#0d1523] border border-sky-400/40 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold text-sky-300">🤖 KI-Spielleiter direkt ab Start (für lebhafte Ortsbeschreibungen)</span>
+              <span id="p-ai-badge" class="text-[9px] font-mono ${AI_PROFILES.length?'text-emerald-400':'text-slate-400'}">${AI_PROFILES.length ? '✓ ' + AI_PROFILES[0].provider.toUpperCase() + ' aktiv' : 'Optional'}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <select id="p-ai-prov" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[10px]">
+                <option value="gemini">Google Gemini (2.5-flash-lite)</option>
+                <option value="openai">OpenAI / ChatGPT (gpt-4o-mini)</option>
+                <option value="claude">Anthropic Claude (3.5-haiku)</option>
+                <option value="openrouter">OpenRouter (Claude/GPT/Gemini)</option>
+                <option value="custom">Eigene URL (Ollama / Groq)</option>
+              </select>
+              <input id="p-ai-model" type="text" placeholder="Modell (leer = Standard)" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[10px]"/>
+            </div>
+            <input id="p-ai-url" type="text" placeholder="Base-URL (z. B. http://localhost:11434/v1)" class="hidden w-full px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[10px]"/>
+            <div class="flex gap-1.5">
+              <input id="p-ai-key" type="password" placeholder="${AI_PROFILES.length?'Weiteren API-Key ergänzen (optional)...':'API-Key (bleibt 100 % lokal im Browser)...'}" class="flex-1 px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[10px]"/>
+              <button id="p-ai-test" type="button" class="game-btn px-2 py-1 rounded bg-[#131d2e] border border-sky-400/60 text-sky-300 font-bold text-[10px] cursor-pointer">⚡ Testen</button>
+            </div>
+            <div id="p-ai-status" class="text-[9.5px] font-mono text-slate-400">Ohne Key startet der kostenlose Hörbuch-Basis-Modus.</div>
+          </div>
           <button id="btn-start-story" class="w-full game-btn py-1.5 rounded-lg bg-gradient-to-b from-amber-400 to-amber-500 text-[#071320] font-extrabold text-xs cursor-pointer">🌍 Geschichte an diesem echten Ort starten</button>
         </div>`,
         false, "assets/audio/intro_surface.wav", false
       );
       document.getElementById("p-photo")?.addEventListener("change", ev => { const f=ev.target.files?.[0]; if(!f) return; document.getElementById("p-photo-name").textContent="✓ "+f.name; const rd=new FileReader(); rd.onload=()=>{ uploadedPhotoData=rd.result; }; rd.readAsDataURL(f); });
+      const pAiProv = document.getElementById("p-ai-prov"), pAiUrl = document.getElementById("p-ai-url"), pAiModel = document.getElementById("p-ai-model"), pAiKey = document.getElementById("p-ai-key"), pAiStat = document.getElementById("p-ai-status");
+      pAiProv?.addEventListener("change", () => { pAiUrl.classList.toggle("hidden", pAiProv.value !== "custom"); pAiModel.placeholder = `Standard: ${DEFAULT_MODELS[pAiProv.value]}`; });
+      document.getElementById("p-ai-test")?.addEventListener("click", async () => {
+        const prov = pAiProv.value, key = pAiKey.value.trim(), url = pAiUrl.value.trim(), mod = pAiModel.value.trim() || DEFAULT_MODELS[prov];
+        if (prov === "custom" ? !url : !key) { pAiStat.innerHTML = `<span class="text-amber-300">Bitte zuerst API-Key (bzw. URL) eingeben.</span>`; return; }
+        pAiStat.innerHTML = `<span class="text-sky-300">⏳ Teste ${prov.toUpperCase()} (${mod})…</span>`;
+        try {
+          const r = await pingAiProvider(prov, key, url, mod);
+          if (r.ok) pAiStat.innerHTML = `<span class="text-emerald-400 font-bold">🟢 Verbunden! ${prov.toUpperCase()} (${r.model}) bereit.</span>`;
+          else pAiStat.innerHTML = `<span class="text-rose-400">🔴 ${String(r.msg||"Fehler").replace(/</g,'&lt;')}</span>`;
+        } catch (e) { pAiStat.innerHTML = `<span class="text-rose-400">🔴 Netzwerk/CORS-Fehler: ${String(e.message||e)}</span>`; }
+      });
       document.getElementById("btn-start-story")?.addEventListener("click", () => {
         const nm=document.getElementById("p-name").value.trim(), rl=document.getElementById("p-role").value.trim(), pl=document.getElementById("p-place").value.trim(), cp=document.getElementById("p-comp").value.trim(), lk=document.getElementById("p-look").value.trim();
+        const prov = pAiProv?.value, key = pAiKey?.value.trim(), url = pAiUrl?.value.trim(), mod = pAiModel?.value.trim();
+        if (prov && (prov === "custom" ? url : key)) {
+          AI_PROFILES.unshift({ id: "p"+Date.now(), provider: prov, key, model: mod, customUrl: url, cooldownUntil: 0, lastErr: "" });
+          saveAiProfiles();
+        }
         document.getElementById("prolog-form")?.remove();
         completeProlog(nm||"Überlebender", rl||"Alltags-Überlebender", cp, pl||"Hauptwache Frankfurt", lk, uploadedPhotoData);
       });
