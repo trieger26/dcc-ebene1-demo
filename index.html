@@ -132,7 +132,7 @@
           <div class="pt-1.5 border-t border-[#24334b] space-y-1.5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               <select id="ai-provider" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]">
-                <option value="gemini">Google Gemini (Standard: 2.5-flash-lite)</option>
+                <option value="gemini">Google Gemini (Standard: 2.5-flash)</option>
                 <option value="openai">OpenAI / ChatGPT (Standard: gpt-4o-mini)</option>
                 <option value="claude">Anthropic Claude (Standard: claude-3-5-haiku-latest)</option>
                 <option value="openrouter">OpenRouter (Claude, Llama, Gemini, GPT…)</option>
@@ -225,17 +225,23 @@
             <div id="bag-list" class="space-y-1.5"></div>
           </div>
 
-          <!-- BEZIEHUNGEN & ZUSCHAUER -->
+          <!-- BEZIEHUNGEN, STORY-CHRONIK & ZUSCHAUER -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
-              <strong class="text-white">👥 Kontakte &amp; Konsequenzen</strong>
-              <div id="rel-list" class="text-slate-400 text-[11px]">Noch niemandem begegnet.</div>
+              <strong class="text-white">👥 NPC-Charakterkarten &amp; Konsequenzen</strong>
+              <div id="rel-list" class="text-slate-400 text-[11px] space-y-1.5">Noch niemandem begegnet.</div>
             </div>
-            <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
-              <div class="flex justify-between"><strong class="text-white">👁️ Zuschauer</strong><span id="viewer-tier-badge" class="text-[10px] font-mono text-sky-300">Noch kein Feed</span></div>
-              <div class="font-mono font-bold text-sm"><span id="viewer-count">0</span> <span id="viewer-delta" class="text-[10px]"></span></div>
-              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="viewer-bar" class="h-full bg-sky-400 transition-all" style="width:0%"></div></div>
-              <div id="viewer-ticker" class="text-[10px] text-slate-400">Startet ab Ebene 1.</div>
+            <div class="space-y-2">
+              <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
+                <div class="flex justify-between"><strong class="text-white">🧠 Story-Chronik &amp; Gedächtnis</strong><span id="mem-count" class="text-[10px] font-mono text-sky-300">0 Einträge</span></div>
+                <div id="mem-list" class="text-slate-400 text-[10.5px] space-y-1 max-h-28 overflow-y-auto">Wird automatisch mitgeführt, während du spielst.</div>
+              </div>
+              <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-1.5">
+                <div class="flex justify-between"><strong class="text-white">👁️ Zuschauer</strong><span id="viewer-tier-badge" class="text-[10px] font-mono text-sky-300">Noch kein Feed</span></div>
+                <div class="font-mono font-bold text-sm"><span id="viewer-count">0</span> <span id="viewer-delta" class="text-[10px]"></span></div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="viewer-bar" class="h-full bg-sky-400 transition-all" style="width:0%"></div></div>
+                <div id="viewer-ticker" class="text-[10px] text-slate-400">Startet ab Ebene 1.</div>
+              </div>
             </div>
           </div>
         </section>
@@ -301,7 +307,7 @@
         <div id="bm-active-list" class="text-[10px] text-emerald-300 font-mono"></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           <select id="bm-prov" class="px-2 py-1.5 rounded bg-[#121a28] border border-[#283852] text-white text-[11px]">
-            <option value="gemini">Google Gemini (2.5-flash-lite)</option>
+            <option value="gemini">Google Gemini (2.5-flash)</option>
             <option value="openai">OpenAI / ChatGPT (gpt-4o-mini)</option>
             <option value="claude">Anthropic Claude (claude-3-5-haiku-latest)</option>
             <option value="openrouter">OpenRouter (Claude/Llama/GPT)</option>
@@ -342,10 +348,10 @@
       { label:"Kurier-Alukoffer", desc:"Ein schwerer, abgeschlossener Metallkoffer zwischen Betontrümmern — knacken oder aufbrechen!", loot1:{name:"🏏 Teleskop-Schlagstock",slot:"weapon",atk:2,desc:"ATK +2"}, loot2:{name:"🧤 Verstärkte Handschuhe",slot:"acc",atk:1,rw:1,desc:"ATK +1, RW +1"} }
     ];
     const CONFLICT_SCENARIOS = [
-      { who:"Hannah & Kevin", foe:"Panischer Kevin", item:"Feuerwehr-Rucksack", desc:"Zwischen den Trümmern liegt ein stabiler Feuerwehr-Rucksack — doch Hannah & Kevin beanspruchen ihn!", share:{name:"🔧 Feuerwehr-Brechstange",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🪓 Feuerwehr-Axt",slot:"weapon",atk:3,desc:"ATK +3"} },
-      { who:"Fahrradkurier Tobias", foe:"Nervöser Tobias", item:"Kurier-Tasche", desc:"Ein blasser Fahrradkurier (Tobias) umklammert eine robuste Kurier-Tasche voller Ausrüstung!", share:{name:"🔪 Multitool",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🛡️ Protektor-Jacke",slot:"armor",rw:3,vtd:0,desc:"RW +3"} },
-      { who:"Miriam & Deniz", foe:"Wütender Deniz", item:"Alu-Küchenkiste", desc:"Zwei geschockte Köche (Miriam & Deniz) verteidigen eine schwere Aluminium-Küchenkiste!", share:{name:"🔪 Kochmesser",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🔪 Schweres Hackbeil",slot:"weapon",atk:3,desc:"ATK +3"} },
-      { who:"Hausmeister Bernd", foe:"Sturköpfiger Bernd", item:"Werkzeug-Trolley", desc:"Ein älterer Hausmeister (Bernd) bewacht misstrauisch seinen halb vollen Werkzeug-Trolley!", share:{name:"🔨 Zimmerer-Hammer",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🔨 Vorschlaghammer",slot:"weapon",atk:3,desc:"ATK +3"} }
+      { who:"Hannah & Kevin", foe:"Panischer Kevin", item:"Feuerwehr-Rucksack", motive:"Suchen Hannahs kleinen Bruder; noch im Schock über den Kollaps", borant:"Verdeckte Wut auf Borant (taktisch vorsichtig)", desc:"Zwischen den Trümmern liegt ein stabiler Feuerwehr-Rucksack — doch Hannah & Kevin beanspruchen ihn!", share:{name:"🔧 Feuerwehr-Brechstange",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🪓 Feuerwehr-Axt",slot:"weapon",atk:3,desc:"ATK +3"} },
+      { who:"Fahrradkurier Tobias", foe:"Nervöser Tobias", item:"Kurier-Tasche", motive:"Hat gerade seine Wohnung & Freunde verloren; misstraut Fremden", borant:"Zynisch gegen die Borant-Show, will nur überleben", desc:"Ein blasser Fahrradkurier (Tobias) umklammert eine robuste Kurier-Tasche voller Ausrüstung!", share:{name:"🔪 Multitool",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🛡️ Protektor-Jacke",slot:"armor",rw:3,vtd:0,desc:"RW +3"} },
+      { who:"Miriam & Deniz", foe:"Wütender Deniz", item:"Alu-Küchenkiste", motive:"Halten aus purer Verzweiflung zusammen; kaum noch Hoffnung", borant:"Offene Verachtung für Borant (flüstern darüber)", desc:"Zwei geschockte Köche (Miriam & Deniz) verteidigen eine schwere Aluminium-Küchenkiste!", share:{name:"🔪 Kochmesser",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🔪 Schweres Hackbeil",slot:"weapon",atk:3,desc:"ATK +3"} },
+      { who:"Hausmeister Bernd", foe:"Sturköpfiger Bernd", item:"Werkzeug-Trolley", motive:"Erschöpft, pragmatisch, will sich von niemandem herumschubsen lassen", borant:"Misstraut der System-KI abgrundtief", desc:"Ein älterer Hausmeister (Bernd) bewacht misstrauisch seinen halb vollen Werkzeug-Trolley!", share:{name:"🔨 Zimmerer-Hammer",slot:"weapon",atk:2,desc:"ATK +2"}, win:{name:"🔨 Vorschlaghammer",slot:"weapon",atk:3,desc:"ATK +3"} }
     ];
 
     // === CORE RPG STATE (PERSISTED AUTOMATICALLY IN LOCALSTORAGE!) ===
@@ -361,6 +367,9 @@
         prologLog: { lock: "", conflict: "", animal: "" },
         actionHabits: {},
         customQuickBtns: [],
+        storyMemory: [],
+        memoryPins: [],
+        aiTurnsSinceSummary: 0,
         surfaceSteps: 0,
         surfaceRandomDone: false,
         reunionDone: false,
@@ -465,6 +474,9 @@
           if (!parsed.prologLog) parsed.prologLog = { lock: "", conflict: "", animal: "" };
           if (!parsed.actionHabits) parsed.actionHabits = {};
           if (!parsed.customQuickBtns) parsed.customQuickBtns = [];
+          if (!parsed.storyMemory) parsed.storyMemory = [];
+          if (!parsed.memoryPins) parsed.memoryPins = [];
+          if (typeof parsed.aiTurnsSinceSummary !== "number") parsed.aiTurnsSinceSummary = 0;
           STATE = parsed; return true;
         }
       } catch {}
@@ -532,16 +544,80 @@
       syncAll();
     }
 
-    function setRelation(name, status, tone, detail) {
-      const ex = STATE.relations.find(r => r.name === name);
-      if (ex) { ex.status = status; ex.tone = tone; ex.detail = detail; }
-      else STATE.relations.push({ name, status, tone, detail });
+    function setRelation(name, status, tone, detail, extras = {}) {
+      const ex = STATE.relations.find(r => r.name.toLowerCase() === name.toLowerCase());
+      const clamp5 = v => Math.max(-5, Math.min(5, v));
+      const inferTrust = st => /freundlich|treu|verbündet/i.test(st) ? 2 : (/feindselig|überwältigt|eingeschüchtert/i.test(st) ? -2 : 0);
+      if (ex) {
+        if (status) ex.status = status;
+        if (tone) ex.tone = tone;
+        if (detail) ex.detail = detail;
+        if (typeof extras.trustDelta === "number") ex.trust = clamp5((ex.trust || 0) + extras.trustDelta);
+        else if (typeof extras.trust === "number") ex.trust = clamp5(extras.trust);
+        if (typeof extras.respectDelta === "number") ex.respect = clamp5((ex.respect || 0) + extras.respectDelta);
+        else if (typeof extras.respect === "number") ex.respect = clamp5(extras.respect);
+        if (extras.mood) ex.mood = extras.mood;
+        if (extras.motive) ex.motive = extras.motive;
+        if (extras.borant) ex.borant = extras.borant;
+      } else {
+        const cs = STATE.confScen && STATE.confScen.who === name ? STATE.confScen : null;
+        STATE.relations.push({
+          name, status: status || "😐 Neutral", tone: tone || "text-sky-300", detail: detail || "Begegnet",
+          trust: typeof extras.trust === "number" ? clamp5(extras.trust) : inferTrust(status || ""),
+          respect: typeof extras.respect === "number" ? clamp5(extras.respect) : 0,
+          mood: extras.mood || (/freundlich|treu/i.test(status||"") ? "vorsichtig erleichtert" : (/feindselig|eingeschüchtert/i.test(status||"") ? "verbittert & angespannt" : "angespannt & erschöpft")),
+          motive: extras.motive || cs?.motive || "Will den Kollaps überleben und seine Liebsten nicht vergessen",
+          borant: extras.borant || cs?.borant || "Stille Wut auf Borant (hält sich aus Überlebensinstinkt zurück)"
+        });
+      }
       syncAll();
+    }
+
+    function addMemoryPin(fact) {
+      const clean = String(fact || "").trim().slice(0, 140);
+      if (!clean) return;
+      STATE.memoryPins = STATE.memoryPins || [];
+      if (!STATE.memoryPins.includes(clean)) {
+        STATE.memoryPins.push(clean);
+        if (STATE.memoryPins.length > 10) STATE.memoryPins.shift();
+      }
+      syncAll();
+    }
+
+    function buildMemoryContext() {
+      const parts = [];
+      if (STATE.storyMemory?.length) parts.push("CHRONIK: " + STATE.storyMemory.slice(-6).join(" | "));
+      if (STATE.memoryPins?.length) parts.push("WICHTIGE FAKTEN/VERSPRECHEN: " + STATE.memoryPins.slice(-6).join(" | "));
+      if (STATE.relations?.length) {
+        const npcs = STATE.relations.slice(0, 5).map(r => `${r.name}[Status:${r.status}, Vertrauen:${r.trust||0}/5, Respekt:${r.respect||0}/5, Stimmung:${r.mood||'angespannt'}, Motiv:${r.motive||'?'}, Borant:${r.borant||'?'}, Notiz:${r.detail}]`).join("; ");
+        parts.push("NPC-PROFILE: " + npcs);
+      }
+      return parts.join("\n");
+    }
+
+    async function maybeSummarizeChronicle(force = false) {
+      STATE.aiTurnsSinceSummary = (STATE.aiTurnsSinceSummary || 0) + 1;
+      if (!force && STATE.aiTurnsSinceSummary < 8) return;
+      if (!hasActiveAI() || STATE.chatLog.length < 6) return;
+      STATE.aiTurnsSinceSummary = 0;
+      const recent = STATE.chatLog.slice(-10).map(m => `${m.role === "user" ? STATE.player.name : "SL"}: ${m.html.replace(/<[^>]+>/g," ").trim().slice(0, 220)}`).join("\n");
+      const prev = (STATE.storyMemory || []).slice(-4).join(" | ");
+      const sumSys = "Fasse die letzten Rollenspiel-Ereignisse in EINEM sehr knappen deutschen Chronik-Satz (max. 24 Wörter) zusammen: wichtige Entscheidungen, Verluste, Funde, Versprechen oder NPC-Konflikte. Keine Einleitung.";
+      const sum = await callSelectedChatAI(sumSys, [{ role: "user", text: `Bisher: ${prev || "Start"}\nNeu:\n${recent}` }], 90);
+      if (sum) {
+        const cleanSum = sum.replace(/<[^>]+>/g, "").trim().slice(0, 180);
+        if (cleanSum) {
+          STATE.storyMemory = STATE.storyMemory || [];
+          STATE.storyMemory.push(cleanSum);
+          if (STATE.storyMemory.length > 8) STATE.storyMemory.shift();
+          syncAll();
+        }
+      }
     }
 
     // === MULTI-AI FALLBACK CHAIN + HONEST ERROR DIAGNOSTICS + CLAUDE SUPPORT ===
     let AUTO_TTS = false, activeAudio = null;
-    const DEFAULT_MODELS = { gemini: "gemini-2.5-flash-lite", openai: "gpt-4o-mini", claude: "claude-3-5-haiku-latest", openrouter: "google/gemini-2.0-flash-lite-001", custom: "llama3.1" };
+    const DEFAULT_MODELS = { gemini: "gemini-2.5-flash", openai: "gpt-4o-mini", claude: "claude-3-5-haiku-latest", openrouter: "google/gemini-2.0-flash-lite-001", custom: "llama3.1" };
     let ECO_MODE = localStorage.getItem("dcc_ai_eco") === "true"; // Standard = AUS (Atmosphärisch & lebhaft!)
     let AI_STATS = { calls: 0, estTokens: 0, lastActive: null };
     let AI_PROFILES = [];
@@ -626,6 +702,26 @@
       clean = clean.replace(/\[REL:([^|\]]+)\|([^|\]]+)\|?([^\]]*)\]/gi, (_, nm, st, det) => {
         setRelation(nm.trim(), st.trim(), "text-sky-300", (det || "").trim() || "Aktualisiert");
         pills.push(`<span class="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 font-mono text-[10px]">👥 ${nm.trim()}: ${st.trim()}</span>`); return "";
+      });
+      clean = clean.replace(/\[NPC:([^\]]+)\]/gi, (_, spec) => {
+        const parts = spec.split("|").map(s => s.trim());
+        const nm = parts[0] || "NPC", extras = {};
+        let note = "";
+        for (const pt of parts.slice(1)) {
+          const mt = pt.match(/^trust:([+-]?\d+)/i), mr = pt.match(/^respect:([+-]?\d+)/i), mm = pt.match(/^mood:(.+)/i), mn = pt.match(/^note:(.+)/i), mv = pt.match(/^motive:(.+)/i);
+          if (mt) extras.trustDelta = parseInt(mt[1], 10);
+          else if (mr) extras.respectDelta = parseInt(mr[1], 10);
+          else if (mm) extras.mood = mm[1].trim();
+          else if (mn) note = mn[1].trim();
+          else if (mv) extras.motive = mv[1].trim();
+        }
+        setRelation(nm, null, null, note || null, extras);
+        const badge = [extras.trustDelta ? `Vertrauen ${extras.trustDelta>0?'+':''}${extras.trustDelta}` : "", extras.respectDelta ? `Respekt ${extras.respectDelta>0?'+':''}${extras.respectDelta}` : "", extras.mood || ""].filter(Boolean).join(" · ");
+        pills.push(`<span class="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 font-mono text-[10px]">🎭 ${nm}${badge?': '+badge:''}</span>`); return "";
+      });
+      clean = clean.replace(/\[MEM:([^\]]+)\]/gi, (_, fact) => {
+        addMemoryPin(fact);
+        pills.push(`<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono text-[10px]">🧠 Gemerkt</span>`); return "";
       });
       syncAll();
       const pillBar = pills.length ? `<div class="flex flex-wrap gap-1 mt-1.5 pt-1 border-t border-[#24334b]">${pills.join("")}</div>` : "";
@@ -1076,8 +1172,25 @@
       }));
 
       document.getElementById("rel-list").innerHTML = STATE.relations.length
-        ? STATE.relations.map(r => `<div class="flex justify-between py-0.5 border-b border-[#223047]/60"><span><strong>${r.name}</strong> <span class="text-slate-400">(${r.detail})</span></span><span class="${r.tone} font-semibold">${r.status}</span></div>`).join("")
+        ? STATE.relations.map(r => {
+            const tr = r.trust || 0, rs = r.respect || 0;
+            const trC = tr > 0 ? "text-emerald-400" : (tr < 0 ? "text-rose-400" : "text-slate-300");
+            const rsC = rs > 0 ? "text-sky-400" : (rs < 0 ? "text-amber-400" : "text-slate-300");
+            return `<div class="p-1.5 rounded bg-[#121a28] border border-[#24334b] space-y-0.5">
+              <div class="flex justify-between gap-1"><strong class="text-white">${r.name}</strong><span class="${r.tone} font-semibold text-[10px]">${r.status}</span></div>
+              <div class="flex flex-wrap gap-2 text-[9.5px] font-mono"><span class="${trC}">❤️ Vertrauen: ${tr>=0?'+':''}${tr}</span><span class="${rsC}">⭐ Respekt: ${rs>=0?'+':''}${rs}</span><span class="text-slate-400">🎭 ${r.mood || 'angespannt'}</span></div>
+              <div class="text-[9.5px] text-slate-300 leading-snug">🎯 ${r.motive || 'Will überleben'} · 🏢 ${r.borant || 'Skeptisch gegen Borant'}</div>
+              <div class="text-[9.5px] text-slate-400 italic">„${r.detail}“</div>
+            </div>`;
+          }).join("")
         : "Noch niemandem begegnet.";
+
+      const memEl = document.getElementById("mem-list"), memCnt = document.getElementById("mem-count");
+      if (memEl) {
+        const allMem = [...(STATE.storyMemory || []).map(x => `📖 ${x}`), ...(STATE.memoryPins || []).map(x => `📌 ${x}`)];
+        if (memCnt) memCnt.textContent = `${allMem.length} Einträge`;
+        memEl.innerHTML = allMem.length ? allMem.map(m => `<div class="p-1 rounded bg-[#121a28] border border-[#24334b]/80 leading-snug text-slate-200">${m}</div>`).join("") : "Wird automatisch mitgeführt, während du spielst.";
+      }
 
       const inSafeRoom = STATE.phase === "floor1" && cur && cur.type === "saferoom";
       const gBtn = document.getElementById("tab-guide-btn");
@@ -1189,6 +1302,8 @@
       addComicPanel("assets/korridor.jpg", `KONFLIKT · ${STATE.confScen.item.toUpperCase()}`, conflictCap + lockCap, "");
       addComicPanel("assets/christian.jpg", `BEGEGNUNG · ${STATE.stray.kind.toUpperCase()}`, animalCap, "");
       addComicPanel("assets/e1_treppe.jpg", "ABSTIEG · EBENE 1 (72:00:00)", `${p.name}: „Kein Zurück mehr.“`, "🎺 KI: „Willkommen im Dungeon!“", true);
+      STATE.storyMemory = STATE.storyMemory || [];
+      STATE.storyMemory.push(`Prolog bei ${p.startPlace}: ${conflictCap} ${animalCap} Abstieg auf Ebene 1.`);
 
       // ECHTE KONSEQUENZ VON DER OBERFLÄCHE: Wiedersehen im Safe Room!
       const npcName = STATE.confScen?.who || "Elena & Marko";
@@ -1312,14 +1427,20 @@
           const osmList = p.realPlaces.slice(0,5).map(x=>x.name).join(", ");
           const toneMap = { dcc: "bildhaft, sinnlich, mit trockenem DCC-Galgenhumor", grim: "düster, ernst, atmosphärisches Überlebensdrama", classic: "lebendig, anschaulich, klassischer Pen-&-Paper-SL" };
           const lenHint = ECO_MODE ? "3-4 prägnante, bildhafte Sätze" : "5-8 lebhafte, konkrete Sätze mit Sinneseindrücken (Geräusche, Gerüche, Licht, echte Details des Orts & greifbare Dinge zum Interagieren)";
-          const sys = `Du bist ein erstklassiger deutscher Pen-&-Paper-SL (Dungeon Crawler Carl + Splittermond). Länge: ${lenHint}. Stil: ${toneMap[STATE.aiTone || 'dcc']}. Beziehe dich konkret auf den echten Ort "${p.startPlace || curNode.label}"${osmList ? ' und echte Orte in der Nähe ('+osmList+')' : ''} sowie den aktuellen Bereich "${curNode.label}" (${curNode.desc}). Handle NIE für den Spieler und ende mit "Was tust du?". Skills: gegen Menschen NUR Überreden/Einschüchtern/Menschenkenntnis (NIE Tierführung — Tierführung gilt NUR für Tiere/tierähnliche Wesen!). Optionale Spiel-Tags bei Effekt: [HP:±N] [XP:+N] [GOLD:±N] [VIEWS:±N] [LOOT:Name|weapon/armor/acc/consumable|atk:2/rw:2/heal:12] [REL:Name|Status|Grund]. Stand: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} ATK+${st.atk} RW${st.rw} Phase:${STATE.phase}.`;
-          const maxHist = ECO_MODE ? 5 : 8;
+          const memCtx = buildMemoryContext();
+          const sys = `Du bist ein erstklassiger deutscher Pen-&-Paper-SL (Dungeon Crawler Carl + Splittermond). Länge: ${lenHint}. Stil: ${toneMap[STATE.aiTone || 'dcc']}.
+STIMMUNG & CHARAKTERDYNAMIK: Die Welt ist gerade untergegangen — die meisten Freunde/Familien sind tot. NPCs sind KEINE fröhlichen Abenteurer, sondern tragen Trauer, Angst, Misstrauen und stille, taktisch zurückgehaltene Wut gegen die Borant Corporation mit sich. Spiele bestehende NPC-Profile (Vertrauen, Respekt, Motivation, Stimmung) spürbar aus!
+ORT & REGELN: Beziehe dich konkret auf "${p.startPlace || curNode.label}"${osmList ? ' (echte Nähe: '+osmList+')' : ''} und "${curNode.label}" (${curNode.desc}). Handle NIE für den Spieler und ende mit "Was tust du?". Skills: gegen Menschen NUR Überreden/Einschüchtern/Menschenkenntnis (NIE Tierführung — Tierführung gilt NUR für Tiere!).
+OPTIONALE TAGS bei Effekt: [HP:±N] [XP:+N] [GOLD:±N] [VIEWS:±N] [LOOT:Name|weapon/armor/acc/consumable|atk:2/rw:2/heal:12] [NPC:Name|trust:±1|respect:±1|mood:Stimmung|note:kurze Erinnerung] [MEM:wichtiger neuer Fakt/Versprechen].
+STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} ATK+${st.atk} RW${st.rw} Phase:${STATE.phase}.${memCtx ? "\n" + memCtx : ""}`;
+          const maxHist = ECO_MODE ? 5 : 9;
           const hist = STATE.chatLog.slice(-maxHist).map(m => ({ role: m.role === "user" ? "user" : "model", text: m.html.replace(/<[^>]+>/g," ").trim().slice(0, ECO_MODE ? 240 : 480) }));
           const rep = await callSelectedChatAI(sys, hist);
           th.remove();
           if (rep) {
             if (/umseh|schau|such|blick|besonder/i.test(txt)) { practiceSkill("wahrnehmung", 1); if (STATE.tut) STATE.tut.look = true; syncAll(); }
             addChatMessage("narrator", `🎙️ KI-Spielleiter · ${curNode.label}`, applyAiCommands(rep), true);
+            maybeSummarizeChronicle(false);
             return;
           }
         } catch { th.remove(); }
@@ -1515,7 +1636,7 @@
           else if (sel.id === "S4" && !sel.resolved) actHtml = `<div class="flex flex-wrap gap-1.5"><button id="pet-tame" class="game-btn px-2 py-1 rounded bg-emerald-400 text-[#071320] font-bold text-[10px] cursor-pointer">🤝 Anlocken (CHA · MW 14)</button><button id="pet-sneak" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">👤 Wegschleichen</button><button id="pet-fight" class="game-btn px-2 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Angriff</button></div>`;
           else if (sel.id === "S3" && !sel.resolved) actHtml = `<div class="flex flex-wrap gap-1.5"><button id="dlg-pers" class="game-btn px-2 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">🗣️ Überreden (CHA · MW 14)</button><button id="dlg-thr" class="game-btn px-2 py-1 rounded bg-amber-400 text-[#071320] font-bold text-[10px] cursor-pointer">😠 Bedrohen (STR · MW 14)</button><button id="dlg-fgt" class="game-btn px-2 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">⚔️ Überwältigen</button><button id="dlg-snk" class="game-btn px-2 py-1 rounded bg-slate-700 text-slate-200 font-semibold text-[10px] cursor-pointer">👤 Schleichen</button></div>`;
         } else {
-          if (sel.type === "saferoom") actHtml = `<div class="p-2 rounded bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-between"><span class="text-emerald-300 text-[11px]">🛡️ Safe Room — Guide aktiv!</span><button id="rest-btn" class="game-btn px-2.5 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">💤 Ausruhen (−30 Min.)</button></div>`;
+          if (sel.type === "saferoom") actHtml = `<div class="p-2 rounded bg-emerald-500/10 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-2"><span class="text-emerald-300 text-[11px]">🛡️ Safe Room — Guide aktiv!</span><div class="flex gap-1.5"><button id="camp-talk-btn" class="game-btn px-2.5 py-1 rounded bg-violet-500/80 text-white font-bold text-[10px] cursor-pointer">💬 Lager-Gespräch</button><button id="rest-btn" class="game-btn px-2.5 py-1 rounded bg-emerald-500 text-[#071320] font-bold text-[10px] cursor-pointer">💤 Ausruhen (−30 Min.)</button></div></div>`;
           else if (sel.grind) {
             const chest = sel.lockedChest ? `<div class="flex gap-1.5 pt-1 border-t border-[#24334b]"><span class="text-[10px] text-amber-300 self-center">🔒 Metallkiste:</span><button id="e1-pick" class="px-2 py-0.5 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">🔓 Knacken</button><button id="e1-force" class="px-2 py-0.5 rounded bg-amber-400 text-[#071320] font-bold text-[10px] cursor-pointer">💪 Aufbrechen</button></div>` : "";
             actHtml = `<div class="p-2 rounded bg-[#121a28] border border-rose-500/40 space-y-1.5"><div class="flex flex-wrap justify-between gap-2"><div class="flex gap-1.5"><select id="grind-time" class="px-1.5 py-1 rounded bg-[#090d14] border border-[#283852] text-[11px] text-white"><option value="15">15 Min.</option><option value="30">30 Min.</option><option value="60" selected>60 Min.</option></select><button id="btn-grind" class="game-btn px-2.5 py-1 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">⚔️ Grinden</button></div><button id="btn-boss" class="game-btn px-2.5 py-1 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer">💀 Konfrontiere den Boss</button></div>${chest}</div>`;
@@ -1605,6 +1726,20 @@
       document.getElementById("e1-pick")?.addEventListener("click", () => e1Chest("schloss", 14));
       document.getElementById("e1-force")?.addEventListener("click", () => e1Chest("kraft", 14));
       document.getElementById("rest-btn")?.addEventListener("click", () => { map.remainingSec-=30*60; STATE.player.hp=STATE.player.maxHp; STATE.player.mp=STATE.player.maxMp; updateViews(-10,"💤 Ausgeruht."); syncAll(); addChatMessage("narrator","🛡️ Safe Room","30 Min. Ruhe — HP &amp; MP bei <strong>100 %</strong>!", true); });
+      document.getElementById("camp-talk-btn")?.addEventListener("click", async () => {
+        const p = STATE.player, leadNpc = STATE.relations[0];
+        const npcName = leadNpc ? leadNpc.name : "eine erschöpfte Crawler-Gruppe am Rand des Safe Rooms";
+        if (hasActiveAI()) {
+          const th = document.createElement("div"); th.className = "text-[11px] font-mono text-violet-300 animate-pulse px-2"; th.textContent = "💬 Charakter-Szene im Safe Room entsteht…";
+          document.getElementById("chat-feed").appendChild(th);
+          const memCtx = buildMemoryContext();
+          const campSys = `Du bist ein tiefgründiger deutscher Rollenspiel-SL (Dungeon Crawler Carl). Schreibe eine ruhige, ernste, atmosphärische Safe-Room-Gesprächsszene (5-7 Sätze) zwischen ${p.name} und ${npcName}. Thema: der Schock über den Weltuntergang, Trauer um Verlorene, unterdrückte Wut auf die Borant Corporation (taktisch leise, weil Kameras/Zuschauer mithören könnten) oder eine moralische Frage zum Überleben. Nutze die bisherigen NPC-Profile & Chronik. Nutze ggf. [NPC:Name|trust:±1|mood:...|note:...] oder [MEM:...]. Handle NIE für den Spieler. Ende mit einer direkten Frage an ${p.name} ("Was antwortest du?").\n${memCtx}`;
+          const rep = await callSelectedChatAI(campSys, [{ role: "user", text: "Ich setze mich im Safe Room kurz zu den anderen und suche das Gespräch." }], 460);
+          th.remove();
+          if (rep) { addChatMessage("narrator", "💬 Safe Room · Lager-Gespräch", applyAiCommands(rep), true); return; }
+        }
+        addChatMessage("narrator", "💬 Safe Room · Lager-Gespräch", `Das kalte Neonlicht summt über euch. <strong>${npcName}</strong> starrt schweigend auf den Betonboden und senkt die Stimme, weil irgendwo die Kameradrohnen der Borant Corporation mitlaufen könnten: <em>„Glaubst du wirklich, dass da oben überhaupt noch jemand übrig ist? Oder spielen wir hier unten bloß das Abendprogramm für irgendwelche Aliens?“</em><br/><span class="text-slate-400">Was antwortest du?</span>`, true);
+      });
       document.getElementById("btn-grind")?.addEventListener("click", () => {
         const mins = parseInt(document.getElementById("grind-time").value, 10); map.remainingSec -= mins * 60;
         const c1 = Math.max(1, Math.round(mins/12))+d(2), xp = c1*30+d(15), gold = c1*5+d(6);
@@ -1810,7 +1945,7 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               <select id="p-ai-prov" class="px-2 py-1 rounded bg-[#121a28] border border-[#283852] text-white text-[10px]">
-                <option value="gemini">Google Gemini (2.5-flash-lite)</option>
+                <option value="gemini">Google Gemini (2.5-flash)</option>
                 <option value="openai">OpenAI / ChatGPT (gpt-4o-mini)</option>
                 <option value="claude">Anthropic Claude (3.5-haiku)</option>
                 <option value="openrouter">OpenRouter (Claude/GPT/Gemini)</option>
