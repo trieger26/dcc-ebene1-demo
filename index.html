@@ -996,8 +996,8 @@
         document.getElementById("chat-feed").appendChild(th);
         try {
           const osmList = p.realPlaces.slice(0,3).map(x=>x.name).join(", ");
-          // Ultrakompakter System-Prompt (~65 % weniger Input-Tokens!)
-          const sys = `DCC-RPG SL (DE, 2-4 Sätze, gritty, nie für Spieler handeln, Ende "Was tust du?"). Tags bei Effekt: [HP:±N] [XP:+N] [GOLD:±N] [VIEWS:±N] [LOOT:Name|weapon/armor/acc/consumable|atk:2/rw:2/heal:12] [REL:Name|Status|Grund]. Stand: ${p.name} Lvl${p.lvl} HP${p.hp}/${p.maxHp} ATK+${st.atk} RW${st.rw} Ort:"${curNode.label}"(${STATE.phase})${osmList?' Nähe:'+osmList:''}.`;
+          // Ultrakompakter System-Prompt (~65 % weniger Input-Tokens!) + klare Skill-Regel
+          const sys = `DCC-RPG SL (DE, 2-4 Sätze, gritty, nie für Spieler handeln, Ende "Was tust du?"). Skills: gegen Menschen NUR Überreden/Einschüchtern/Menschenkenntnis (NIE Tierführung — Tierführung gilt NUR für Tiere/tierähnliche Wesen!). Tags bei Effekt: [HP:±N] [XP:+N] [GOLD:±N] [VIEWS:±N] [LOOT:Name|weapon/armor/acc/consumable|atk:2/rw:2/heal:12] [REL:Name|Status|Grund]. Stand: ${p.name} Lvl${p.lvl} HP${p.hp}/${p.maxHp} ATK+${st.atk} RW${st.rw} Ort:"${curNode.label}"(${STATE.phase})${osmList?' Nähe:'+osmList:''}.`;
           const maxHist = ECO_MODE ? 4 : 7;
           const hist = STATE.chatLog.slice(-maxHist).map(m => ({ role: m.role === "user" ? "user" : "model", text: m.html.replace(/<[^>]+>/g," ").trim().slice(0, ECO_MODE ? 200 : 380) }));
           const rep = await callSelectedChatAI(sys, hist);
