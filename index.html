@@ -980,22 +980,39 @@
     }
 
     async function fetchRealPlaceContext(query) {
+      let geo = null;
+      // 1. Schneller, CORS-freundlicher deutscher OSM-Geocoder (Photon)
       try {
-        const nom = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`)).json();
-        if (!nom || !nom[0]) return { geo: null, places: [] };
-        const lat = parseFloat(nom[0].lat), lon = parseFloat(nom[0].lon);
-        const geo = (!isNaN(lat) && !isNaN(lon)) ? { lat, lon, zoom: 16 } : null;
-        const ovQ = `[out:json][timeout:7];(node(around:300,${lat},${lon})["name"]["amenity"];node(around:300,${lat},${lon})["name"]["shop"];way(around:300,${lat},${lon})["name"]["leisure"];);out center tags 18;`;
+        const ph = await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1`)).json();
+        const coords = ph?.features?.[0]?.geometry?.coordinates;
+        if (coords && coords.length >= 2) geo = { lat: coords[1], lon: coords[0], zoom: 16 };
+      } catch {}
+      // 2. Fallback: Nominatim
+      if (!geo) {
+        try {
+          const nom = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`)).json();
+          if (nom && nom[0]) {
+            const lat = parseFloat(nom[0].lat), lon = parseFloat(nom[0].lon);
+            if (!isNaN(lat) && !isNaN(lon)) geo = { lat, lon, zoom: 16 };
+          }
+        } catch {}
+      }
+      // 3. Notfall-Fallback für Standard-Testort Hauptwache Frankfurt
+      if (!geo && /frankfurt|hauptwache/i.test(query)) geo = { lat: 50.1140, lon: 8.6786, zoom: 16 };
+      if (!geo) return { geo: null, places: [] };
+
+      const places = [];
+      try {
+        const ovQ = `[out:json][timeout:7];(node(around:300,${geo.lat},${geo.lon})["name"]["amenity"];node(around:300,${geo.lat},${geo.lon})["name"]["shop"];way(around:300,${geo.lat},${geo.lon})["name"]["leisure"];);out center tags 18;`;
         const ov = await (await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(ovQ)}`)).json();
-        const places = [];
         for (const el of (ov.elements || [])) {
           const n = el.tags?.name, kind = el.tags?.shop || el.tags?.amenity || el.tags?.leisure || "";
           const pLat = el.lat ?? el.center?.lat, pLon = el.lon ?? el.center?.lon;
           if (n && pLat && pLon && !places.some(x => x.name === n)) places.push({ name: n, kind, lat: pLat, lon: pLon });
           if (places.length >= 8) break;
         }
-        return { geo, places };
-      } catch { return { geo: null, places: [] }; }
+      } catch {}
+      return { geo, places };
     }
 
     async function generateRealComicPanel(sceneDesc) {
@@ -1808,22 +1825,27 @@ STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} A
       const isFloor1 = STATE.phase === "floor1";
 
       let realTilesHtml = "";
+      const mapTitleEl = document.getElementById("map-title");
       if (!isFloor1 && STATE.surfaceGeo) {
+        if (mapTitleEl) mapTitleEl.textContent = `🛰️ Echte Stadtkarte · ${STATE.player.startPlace || "Oberfläche"} (Post-Kollaps)`;
         const g = STATE.surfaceGeo, c = latLonToWorldPx(g.lat, g.lon, g.zoom || 16);
         const cxTile = Math.floor(c.x / 256), cyTile = Math.floor(c.y / 256);
         const subs = ["a", "b", "c"];
-        realTilesHtml += `<g opacity="0.9" style="filter:grayscale(35%) sepia(26%) contrast(120%) brightness(92%)">`;
+        // Detailreiches echtes Straßennetz (CartoDB Voyager) mit warmem Post-Kollaps-Staub-/Ruinen-Look!
+        realTilesHtml += `<g opacity="0.95" style="filter:saturate(52%) sepia(36%) contrast(114%) brightness(74%)">`;
         for (let dx = -2; dx <= 2; dx++) {
           for (let dy = -1; dy <= 1; dy++) {
             const tx = cxTile + dx, ty = cyTile + dy;
             const px = Math.round(270 + (tx * 256 - c.x)), py = Math.round(155 + (ty * 256 - c.y));
             const sub = subs[Math.abs(tx + ty) % subs.length];
-            realTilesHtml += `<image href="https://${sub}.basemaps.cartocdn.com/dark_all/${g.zoom||16}/${tx}/${ty}.png" x="${px}" y="${py}" width="256" height="256" preserveAspectRatio="none"/>`;
+            realTilesHtml += `<image href="https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/${g.zoom||16}/${tx}/${ty}.png" x="${px}" y="${py}" width="256" height="256" preserveAspectRatio="none"/>`;
           }
         }
         realTilesHtml += `</g>`;
-        // Post-Kollaps Schutt- & Staub-Schleier (Gebäude geplättet!)
+        // Post-Kollaps Schutt- & Staub-Schleier (Straßen bleiben klar lesbar, Gebäude wirken geplättet!)
         realTilesHtml += `<rect x="-350" y="-220" width="1240" height="750" fill="url(#rubble-dust)" pointer-events="none"/>`;
+      } else if (!isFloor1 && mapTitleEl) {
+        mapTitleEl.textContent = "🌍 Oberflächen-Karte · Dein Umfeld";
       }
 
       let out = `<defs>
@@ -2149,6 +2171,12 @@ STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} A
       STATE.chatLog.forEach(entry => renderChatBubble(entry));
       addChatMessage("narrator", "💾 Auto-Save geladen", `Willkommen zurück, <strong>${STATE.player.name}</strong>! Dein Spielstand wurde automatisch wiederhergestellt.`, false, null, false);
       syncAll(); fitAll(); renderMap(activeMap().current);
+      // Falls älterer Spielstand noch keine echte Stadtkarte hat: automatisch nachladen!
+      if (STATE.phase === "surface_explore" && !STATE.surfaceGeo && STATE.player.startPlace) {
+        fetchRealPlaceContext(STATE.player.startPlace).then(d => {
+          if (d?.geo) { STATE.surfaceGeo = d.geo; saveState(); renderMap(activeMap().current); }
+        });
+      }
     } else {
       syncAll(); fitAll(); renderMap("S1");
       let uploadedPhotoData = "";
