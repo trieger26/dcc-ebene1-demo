@@ -380,6 +380,7 @@
         storyMemory: [],
         memoryPins: [],
         aiTurnsSinceSummary: 0,
+        surfaceGeo: null, // { lat, lon, zoom: 16 } für echte Post-Kollaps-Oberflächenkarte
         surfaceSteps: 0,
         surfaceRandomDone: false,
         reunionDone: false,
@@ -970,21 +971,31 @@
       return null;
     }
 
+    function latLonToWorldPx(lat, lon, zoom = 16) {
+      const scale = 256 * Math.pow(2, zoom);
+      const x = ((lon + 180) / 360) * scale;
+      const sinLat = Math.sin(lat * Math.PI / 180);
+      const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+      return { x, y };
+    }
+
     async function fetchRealPlaceContext(query) {
       try {
         const nom = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`)).json();
-        if (!nom || !nom[0]) return [];
-        const { lat, lon } = nom[0];
-        const ovQ = `[out:json][timeout:6];(node(around:320,${lat},${lon})["name"]["amenity"];node(around:320,${lat},${lon})["name"]["shop"];way(around:320,${lat},${lon})["name"]["leisure"];);out tags 12;`;
+        if (!nom || !nom[0]) return { geo: null, places: [] };
+        const lat = parseFloat(nom[0].lat), lon = parseFloat(nom[0].lon);
+        const geo = (!isNaN(lat) && !isNaN(lon)) ? { lat, lon, zoom: 16 } : null;
+        const ovQ = `[out:json][timeout:7];(node(around:300,${lat},${lon})["name"]["amenity"];node(around:300,${lat},${lon})["name"]["shop"];way(around:300,${lat},${lon})["name"]["leisure"];);out center tags 18;`;
         const ov = await (await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(ovQ)}`)).json();
-        const names = [];
+        const places = [];
         for (const el of (ov.elements || [])) {
           const n = el.tags?.name, kind = el.tags?.shop || el.tags?.amenity || el.tags?.leisure || "";
-          if (n && !names.some(x => x.name === n)) names.push({ name: n, kind });
-          if (names.length >= 6) break;
+          const pLat = el.lat ?? el.center?.lat, pLon = el.lon ?? el.center?.lon;
+          if (n && pLat && pLon && !places.some(x => x.name === n)) places.push({ name: n, kind, lat: pLat, lon: pLon });
+          if (places.length >= 8) break;
         }
-        return names;
-      } catch { return []; }
+        return { geo, places };
+      } catch { return { geo: null, places: [] }; }
     }
 
     async function generateRealComicPanel(sceneDesc) {
@@ -1380,12 +1391,52 @@
       if (p.companion) setRelation(p.companion, "💚 Treuer Begleiter", "text-emerald-400", "Von Anfang an bei dir.");
       await applyProfessionBuild(p.role);
 
-      const osmPlaces = await fetchRealPlaceContext(p.startPlace);
+      const placeData = await fetchRealPlaceContext(p.startPlace);
+      const osmPlaces = placeData.places || [];
+      STATE.surfaceGeo = placeData.geo || null;
       p.realPlaces = osmPlaces;
-      STATE.surfaceMap.nodes[0].label = p.startPlace.slice(0, 22);
-      if (osmPlaces.length > 0) { STATE.surfaceMap.nodes[1].label = `Bei ${osmPlaces[0].name}`.slice(0, 22); STATE.surfaceMap.nodes[1].realDesc = `Nahe „${osmPlaces[0].name}“: ${STATE.lockScen.desc}`; }
-      if (osmPlaces.length > 1) { STATE.surfaceMap.nodes[2].label = `Bei ${osmPlaces[1].name}`.slice(0, 22); STATE.surfaceMap.nodes[2].realDesc = `Nahe „${osmPlaces[1].name}“: ${STATE.confScen.desc}`; }
-      if (osmPlaces.length > 2) { STATE.surfaceMap.nodes[3].label = `Bei ${osmPlaces[2].name}`.slice(0, 22); STATE.surfaceMap.nodes[3].realDesc = `Nahe „${osmPlaces[2].name}“: ${STATE.stray.desc}`; }
+      const sn = STATE.surfaceMap.nodes;
+      sn[0].label = p.startPlace.slice(0, 22);
+      if (STATE.surfaceGeo) {
+        // S1 exakt auf den realen GPS-Startpunkt in der Kartenmitte (270, 155)
+        sn[0].x = 270; sn[0].y = 155;
+        const c = latLonToWorldPx(STATE.surfaceGeo.lat, STATE.surfaceGeo.lon, STATE.surfaceGeo.zoom);
+        const placed = [{ x: 270, y: 155 }];
+        const placeNodeNear = (node, realP, fallbackDx, fallbackDy) => {
+          let tx = 270 + fallbackDx, ty = 155 + fallbackDy;
+          if (realP && realP.lat && realP.lon) {
+            const pt = latLonToWorldPx(realP.lat, realP.lon, STATE.surfaceGeo.zoom);
+            tx = 270 + (pt.x - c.x);
+            ty = 155 + (pt.y - c.y);
+            // Falls zu nah oder zu weit außerhalb, Richtung beibehalten und sanft einrücken
+            const dist = Math.hypot(tx - 270, ty - 155);
+            if (dist < 68) { const a = Math.atan2(ty - 155, tx - 270) || Math.atan2(fallbackDy, fallbackDx); tx = 270 + Math.cos(a) * 84; ty = 155 + Math.sin(a) * 74; }
+            else if (dist > 195) { const a = Math.atan2(ty - 155, tx - 270); tx = 270 + Math.cos(a) * 185; ty = 155 + Math.sin(a) * 125; }
+          }
+          // Mindestabstand zu bereits platzierten Knoten wahren
+          for (let tries = 0; tries < 8; tries++) {
+            if (placed.every(o => Math.hypot(o.x - tx, o.y - ty) >= 68)) break;
+            tx += (tries % 2 ? 32 : -26); ty += (tries < 4 ? -28 : 30);
+          }
+          node.x = Math.round(tx); node.y = Math.round(ty);
+          placed.push({ x: node.x, y: node.y });
+        };
+        placeNodeNear(sn[1], osmPlaces[0], 105, -75);
+        placeNodeNear(sn[2], osmPlaces[1], 115, 78);
+        placeNodeNear(sn[3], osmPlaces[2], -115, -65);
+        // S5 (Leuchtende Treppe) in ca. 170px Entfernung auf der echten Karte
+        placeNodeNear(sn[4], null, 185, 10);
+        // Laufzeiten dynamisch aus echter Entfernung berechnen (ca. 160px ≈ 4 Min.)
+        const byIdS = Object.fromEntries(sn.map(n => [n.id, n]));
+        STATE.surfaceMap.edges.forEach(e => {
+          const a = byIdS[e.from], b = byIdS[e.to];
+          const mins = Math.max(2, Math.min(8, Math.round(Math.hypot(a.x - b.x, a.y - b.y) / 38)));
+          e.time = `${mins} Min.`;
+        });
+      }
+      if (osmPlaces.length > 0) { sn[1].label = `Bei ${osmPlaces[0].name}`.slice(0, 22); sn[1].realDesc = `Nahe den eingestürzten Resten von „${osmPlaces[0].name}“: ${STATE.lockScen.desc}`; }
+      if (osmPlaces.length > 1) { sn[2].label = `Bei ${osmPlaces[1].name}`.slice(0, 22); sn[2].realDesc = `Nahe den Trümmern von „${osmPlaces[1].name}“: ${STATE.confScen.desc}`; }
+      if (osmPlaces.length > 2) { sn[3].label = `Bei ${osmPlaces[2].name}`.slice(0, 22); sn[3].realDesc = `Im Schutt nahe „${osmPlaces[2].name}“: ${STATE.stray.desc}`; }
 
       syncAll(); fitAll(); renderMap("S1");
 
@@ -1756,9 +1807,31 @@ STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} A
       const rEdges = new Set(route?route.edges:[]), rNodes = new Set(route?route.nodes:[]);
       const isFloor1 = STATE.phase === "floor1";
 
-      let out = `<defs><pattern id="wall" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="${isFloor1?'#94a3b8':'#38bdf8'}" fill-opacity="${isFloor1?'0.045':'0.03'}"/><line x1="0" y1="0" x2="0" y2="14" stroke="#94a3b8" stroke-opacity="${isFloor1?'0.11':'0.05'}" stroke-width="2"/></pattern></defs><rect id="map-bg" x="0" y="0" width="540" height="310" fill="url(#wall)"/>
-      <g id="map-compass" transform="translate(506,30)" fill="#cbd5e1" font-size="9" font-family="monospace" text-anchor="middle"><circle r="21" fill="#121a28" fill-opacity="0.9" stroke="#334155" stroke-width="1.2"/><text y="-10" font-weight="bold" fill="#38bdf8">N</text><text y="17">S</text><text x="-13" y="3">W</text><text x="13" y="3">O</text></g>`;
-      for (const e of map.edges) { const a=byId[e.from], b=byId[e.to]; out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#334155" stroke-opacity="${e.explored?'0.95':'0.45'}" stroke-width="${isFloor1?20:10}" stroke-linecap="square" ${e.explored?'':'stroke-dasharray="7 5"'}/>`; }
+      let realTilesHtml = "";
+      if (!isFloor1 && STATE.surfaceGeo) {
+        const g = STATE.surfaceGeo, c = latLonToWorldPx(g.lat, g.lon, g.zoom || 16);
+        const cxTile = Math.floor(c.x / 256), cyTile = Math.floor(c.y / 256);
+        const subs = ["a", "b", "c"];
+        realTilesHtml += `<g opacity="0.9" style="filter:grayscale(35%) sepia(26%) contrast(120%) brightness(92%)">`;
+        for (let dx = -2; dx <= 2; dx++) {
+          for (let dy = -1; dy <= 1; dy++) {
+            const tx = cxTile + dx, ty = cyTile + dy;
+            const px = Math.round(270 + (tx * 256 - c.x)), py = Math.round(155 + (ty * 256 - c.y));
+            const sub = subs[Math.abs(tx + ty) % subs.length];
+            realTilesHtml += `<image href="https://${sub}.basemaps.cartocdn.com/dark_all/${g.zoom||16}/${tx}/${ty}.png" x="${px}" y="${py}" width="256" height="256" preserveAspectRatio="none"/>`;
+          }
+        }
+        realTilesHtml += `</g>`;
+        // Post-Kollaps Schutt- & Staub-Schleier (Gebäude geplättet!)
+        realTilesHtml += `<rect x="-350" y="-220" width="1240" height="750" fill="url(#rubble-dust)" pointer-events="none"/>`;
+      }
+
+      let out = `<defs>
+        <pattern id="wall" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="${isFloor1?'#94a3b8':'#38bdf8'}" fill-opacity="${isFloor1?'0.045':'0.03'}"/><line x1="0" y1="0" x2="0" y2="14" stroke="#94a3b8" stroke-opacity="${isFloor1?'0.11':'0.05'}" stroke-width="2"/></pattern>
+        <pattern id="rubble-dust" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#18120c" fill-opacity="0.22"/><circle cx="4" cy="7" r="0.9" fill="#94a3b8" fill-opacity="0.22"/><circle cx="15" cy="14" r="1.1" fill="#d97706" fill-opacity="0.16"/><line x1="2" y1="19" x2="8" y2="16" stroke="#64748b" stroke-opacity="0.18" stroke-width="0.7"/></pattern>
+      </defs><rect id="map-bg" x="0" y="0" width="540" height="310" fill="${(!isFloor1 && STATE.surfaceGeo)?'#0a0e16':'url(#wall)'}"/>${realTilesHtml}
+      <g id="map-compass" transform="translate(506,30)" fill="#cbd5e1" font-size="9" font-family="monospace" text-anchor="middle"><circle r="21" fill="#121a28" fill-opacity="0.92" stroke="#334155" stroke-width="1.2"/><text y="-10" font-weight="bold" fill="#38bdf8">N</text><text y="17">S</text><text x="-13" y="3">W</text><text x="13" y="3">O</text></g>`;
+      for (const e of map.edges) { const a=byId[e.from], b=byId[e.to]; out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${isFloor1?'#334155':'#38bdf8'}" stroke-opacity="${isFloor1?(e.explored?'0.95':'0.45'):(e.explored?'0.65':'0.38')}" stroke-width="${isFloor1?20:4.5}" stroke-linecap="round" ${e.explored?'':'stroke-dasharray="7 5"'}/>`; }
       for (const e of map.edges) { const a=byId[e.from], b=byId[e.to], onR=rEdges.has(e); if(isFloor1) out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#090d14" stroke-width="14" stroke-linecap="square"/>`; if(onR) out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#f59e0b" stroke-width="3.6" stroke-dasharray="6 3"/>`; }
       for (const e of map.edges) { const a=byId[e.from], b=byId[e.to], onR=rEdges.has(e), mx=(a.x+b.x)/2, my=(a.y+b.y)/2; out += `<rect x="${mx-21}" y="${my-7}" width="42" height="14" rx="3" fill="#121a28" stroke="${onR?'#f59e0b':'#334155'}"/><text x="${mx}" y="${my+3}" text-anchor="middle" fill="${onR?'#f59e0b':'#cbd5e1'}" font-size="7.5" font-family="monospace">${e.time}</text>`; }
 
