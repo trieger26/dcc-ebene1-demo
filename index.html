@@ -529,7 +529,7 @@
       if (sk.prog >= (sk.next || 3)) {
         sk.prog -= (sk.next || 3);
         sk.val++;
-        sk.next = Math.min(12, Math.round((sk.next || 3) * 1.4) + 1);
+        sk.next = Math.min(24, Math.round((sk.next || 3) * 1.35) + 1); // Skalierung ohne frühen Deckel bei 12!
         upMsg = ` <span class="text-amber-300 font-bold">📈 ${sk.name} → Stufe ${sk.val}!${isAff ? ' ⭐' : ''}</span>`;
       }
       return upMsg;
@@ -1966,10 +1966,10 @@ STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} A
       document.getElementById("dlg-thr")?.addEventListener("click", () => {
         const c = rollSkillCheck("drohen", 14), cs = STATE.confScen; sel.resolved = true; if (STATE.tut) STATE.tut.social = true;
         if (c.ok) { STATE.prologLog.conflict = `Du hast ${cs.who} bedroht und ${cs.item} an dich genommen.`; addItem(cs.win); addXp(45); setRelation(cs.who,"😨 Eingeschüchtert","text-rose-400",`Haben dir ${cs.item} überlassen.`); renderMap(sel.id); addChatMessage("narrator","😠 Bedrohen geglückt!",`${c.badge}<br/>${cs.who} lassen <strong>${cs.win.name}</strong> (${cs.win.desc}) fallen und weichen verängstigt zurück!`, true); }
-        else { STATE.prologLog.conflict = `Deine Drohung um ${cs.item} eskalierte in einen Kampf!`; setRelation(cs.who,"😠 Feindselig","text-rose-400","Konflikt eskaliert!"); addChatMessage("narrator","⚔️ Eskaliert!",`${c.badge}<br/>${cs.foe} lässt sich nicht einschüchtern und greift an!`, true); startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); renderMap(sel.id); }); }
+        else { STATE.prologLog.conflict = `Deine Drohung um ${cs.item} eskalierte in einen Kampf!`; setRelation(cs.who,"😠 Feindselig","text-rose-400","Konflikt eskaliert!"); addChatMessage("narrator","⚔️ Eskaliert!",`${c.badge}<br/>${cs.foe} lässt sich nicht einschüchtern und greift an!`, true); startEncounterFight(info, {name:cs.foe,hp:22,maxHp:22,vtd:13,atk:5}, (res)=>{ if(res==="won") addItem(cs.win); renderMap(sel.id); }); }
       });
       document.getElementById("dlg-snk")?.addEventListener("click", () => { const c=rollSkillCheck("schleich",13); sel.resolved=true; if(STATE.tut) STATE.tut.social=true; STATE.prologLog.conflict=`Du bist an ${STATE.confScen.who} vorbeigeschlichen.`; renderMap(sel.id); addChatMessage("narrator","👤 Schleichen",`${c.badge}`, true); });
-      document.getElementById("dlg-fgt")?.addEventListener("click", () => { const cs=STATE.confScen; sel.resolved=true; if(STATE.tut) STATE.tut.social=true; startEncounterFight(info, {name:cs.foe,hp:18,maxHp:18,vtd:12,atk:4}, (res)=>{ if(res==="won") addItem(cs.win); STATE.prologLog.conflict = res==="won" ? `Du hast ${cs.foe} überwältigt und ${cs.item} erkämpft!` : (res==="ko" ? `Im Kampf um ${cs.item} wurdest du ausgeknockt.` : `Du bist aus dem Kampf um ${cs.item} geflohen.`); setRelation(cs.who,res==="won"?"😠 Überwältigt":"😐 Geflohen/K.O.","text-rose-400",`Konflikt um ${cs.item}.`); renderMap(sel.id); }); });
+      document.getElementById("dlg-fgt")?.addEventListener("click", () => { const cs=STATE.confScen; sel.resolved=true; if(STATE.tut) STATE.tut.social=true; startEncounterFight(info, {name:cs.foe,hp:22,maxHp:22,vtd:13,atk:5}, (res)=>{ if(res==="won") addItem(cs.win); STATE.prologLog.conflict = res==="won" ? `Du hast ${cs.foe} überwältigt und ${cs.item} erkämpft!` : (res==="ko" ? `Im Kampf um ${cs.item} wurdest du ausgeknockt.` : `Du bist aus dem Kampf um ${cs.item} geflohen.`); setRelation(cs.who,res==="won"?"😠 Überwältigt":"😐 Geflohen/K.O.","text-rose-400",`Konflikt um ${cs.item}.`); renderMap(sel.id); }); });
 
       const e1Chest = (sk, mw) => { const c=rollSkillCheck(sk,mw); sel.lockedChest=false; if(c.ok){ STATE.player.gold+=30; STATE.player.boxes++; syncAll(); renderMap(sel.id); addChatMessage("system-ai","🔓 Kiste offen!",`${c.badge}<br/>+30 Gold &amp; +1 Bronze-Lootbox!`, true); } else { if(sk==="kraft") STATE.player.hp=Math.max(2,STATE.player.hp-3); syncAll(); renderMap(sel.id); addChatMessage("narrator","🔒 Fehlgeschlagen!",`${c.badge}`, true); } };
       document.getElementById("e1-pick")?.addEventListener("click", () => e1Chest("schloss", 14));
@@ -2032,7 +2032,19 @@ STAND: ${p.name} (${p.role||'Überlebender'}) Lvl${p.lvl} HP${p.hp}/${p.maxHp} A
             box.querySelector("#b-fin").addEventListener("click", () => renderMap(sel.id)); rb(); return;
           }
           const pv = s.vtd-(ro?2:0);
-          let bm = b.bound ? (b.bound=false, "🌿 Gefesselt!") : (d(10)+d(10)+b.atk >= pv ? (STATE.player.hp=Math.max(1,STATE.player.hp-Math.max(1,6-s.rw)), "💥 Boss trifft!") : ("💨 Ausgewichen!" + practiceSkill("ausweichen",1)));
+          const isSpec = (st.rd % 3 === 0);
+          let bm = "";
+          if (b.bound) { b.bound = false; bm = "🌿 Gefesselt!"; }
+          else if (d(10)+d(10)+b.atk >= pv) {
+            const rawDmg = isSpec ? (d(6) + 7) : (d(6) + 4);
+            const effRw = isSpec ? Math.max(0, s.rw - 1) : s.rw;
+            const dl = Math.max(1, rawDmg - effRw);
+            STATE.player.hp = Math.max(1, STATE.player.hp - dl);
+            bm = isSpec ? `🔥 <strong>Boss-Spezialangriff!</strong> −${dl} HP` : `💥 Boss trifft (−${dl} HP)!`;
+          } else {
+            bm = "💨 Ausgewichen!" + practiceSkill("ausweichen", 1);
+          }
+          if ((st.rd + 1) % 3 === 0) bm += ` <span class="text-amber-300">⚠️ Spezialangriff lädt!</span>`;
           st.logs.push(`<strong>R${st.rd++}:</strong> ${pm} · ${bm}`); syncAll(); rb();
         };
         box.querySelector("#b-deck").innerHTML = BASE_ACTIONS.map(a=>`<button data-k="${a.kind}" class="game-btn px-1.5 py-1 rounded bg-[#090d14] border border-[#283852] text-[10px] cursor-pointer">${a.icon} ${a.label}</button>`).join("");
