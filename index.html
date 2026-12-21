@@ -224,14 +224,15 @@
             <div id="skill-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]"></div>
           </div>
 
-          <!-- INVENTAR (KLICKBAR ZUM ANLEGEN/NUTZEN!) -->
+          <!-- INVENTAR (KATALOGISIERT, GESTAPELT & KLICKBAR!) -->
           <div class="p-3 rounded-lg bg-[#0b101b] border border-[#283852] space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
               <strong class="text-white">🎒 Rucksack &amp; Lootboxen (<span id="box-count">0</span>)</strong>
               <button id="btn-open-box" class="game-btn px-2.5 py-1 rounded bg-amber-400 text-[#111827] font-bold text-[10px] cursor-pointer">🎁 Box öffnen</button>
             </div>
+            <div id="bag-filters" class="flex flex-wrap gap-1 text-[10px]"></div>
             <div id="box-result" class="text-[11px] text-slate-400"></div>
-            <div id="bag-list" class="space-y-1.5"></div>
+            <div id="bag-list" class="space-y-2"></div>
           </div>
 
           <!-- BEZIEHUNGEN, STORY-CHRONIK & ZUSCHAUER -->
@@ -387,7 +388,7 @@
           realPlaces: [],
           lvl: 1, xp: 0, nextXp: 120, hp: 24, maxHp: 24, mp: 16, maxMp: 16,
           gold: 0, boxes: 0, bronzeBosses: 0, silverBosses: 0,
-          attrPts: 0,
+          attrPts: 0, skillPts: 0, affinitySkills: [], roleSummary: "",
           attr: { STR: 3, GES: 3, KON: 3, INT: 3, CHA: 3 },
           skills: {
             fernkampf:  { name: "🔫 Fernkampf",     cat: "⚔️ Kampf",      attr: "GES", val: 2, prog: 0, next: 3 },
@@ -486,6 +487,8 @@
           if (!parsed.storyMemory) parsed.storyMemory = [];
           if (!parsed.memoryPins) parsed.memoryPins = [];
           if (typeof parsed.aiTurnsSinceSummary !== "number") parsed.aiTurnsSinceSummary = 0;
+          if (typeof parsed.player.skillPts !== "number") parsed.player.skillPts = 0;
+          if (!Array.isArray(parsed.player.affinitySkills)) parsed.player.affinitySkills = [];
           STATE = parsed; return true;
         }
       } catch {}
@@ -518,15 +521,78 @@
     function practiceSkill(skillKey, amount = 1) {
       const sk = STATE.player.skills[skillKey];
       if (!sk) return "";
-      sk.prog = (sk.prog || 0) + amount;
+      const isAff = (STATE.player.affinitySkills || []).includes(skillKey);
+      const gain = isAff ? amount + 1 : amount; // ⭐ Berufs-Affinität lernt dauerhaft schneller!
+      sk.prog = (sk.prog || 0) + gain;
       let upMsg = "";
       if (sk.prog >= (sk.next || 3)) {
         sk.prog -= (sk.next || 3);
         sk.val++;
         sk.next = Math.min(12, Math.round((sk.next || 3) * 1.4) + 1);
-        upMsg = ` <span class="text-amber-300 font-bold">📈 ${sk.name} → Stufe ${sk.val}!</span>`;
+        upMsg = ` <span class="text-amber-300 font-bold">📈 ${sk.name} → Stufe ${sk.val}!${isAff ? ' ⭐' : ''}</span>`;
       }
       return upMsg;
+    }
+
+    // === FAIRER BERUFS-BONUS (+1 ATTRIBUT, +4 FERTIGKEITEN + ⭐ AFFINITÄT) ===
+    const ROLE_PRESETS = [
+      { rx: /erzieh|lehrer|pädagog|sozial|coach|psycholog|verkäuf|berater|jurist|anwalt|kellner|gastron|hotel/i, attr: "CHA", skills: { reden: 2, menschen: 2 } },
+      { rx: /handwerk|mechanik|elektrik|bau|tischler|schreiner|schlosser|klempner|feuerwehr|meister|dachdeck|kfz/i, attr: "STR", skills: { handwerk: 2, kraft: 2 } },
+      { rx: /arzt|ärztin|pflege|kranken|sanitäter|medizin|apothek|rettung|therapeut/i, attr: "INT", skills: { heilkunde: 3, wahrnehmung: 1 } },
+      { rx: /poliz|soldat|bundeswehr|sicher|security|sport|trainer|kurier|fahrrad|kletter|parkour/i, attr: "GES", skills: { flucht: 2, ausweichen: 1, nahkampf: 1 } },
+      { rx: /it|programmier|entwickl|informatik|ingenieur|forsch|wissensch|analyst|student|büro|techniker/i, attr: "INT", skills: { wahrnehmung: 2, schloss: 1, handwerk: 1 } },
+      { rx: /tier|förster|jäger|landwirt|bauer|gärtner|biolog|hund|pferd|zoo/i, attr: "KON", skills: { tier: 2, ueberleben: 2 } },
+      { rx: /koch|köchin|bäcker|metzger|fleischer/i, attr: "KON", skills: { nahkampf: 2, ueberleben: 1, handwerk: 1 } }
+    ];
+
+    async function applyProfessionBuild(roleText) {
+      const p = STATE.player, validAttrs = ["STR","GES","KON","INT","CHA"], validSkills = Object.keys(p.skills);
+      let chosenAttr = null, chosenSkills = null, via = "Regel";
+
+      // 1. Bei aktiver KI darf die KI für JEDEN noch so kreativen Beruf +1 Attr & +4 Fertigkeiten vergeben!
+      if (hasActiveAI() && roleText && !/^alltags-überlebender$/i.test(roleText)) {
+        const aiSys = `Ordne dem Beruf "${roleText}" exakt 1 Attribut aus [${validAttrs.join(",")}] und exakt 4 Punkte verteilt auf 2-3 Fertigkeiten aus [${validSkills.join(",")}] zu. Antworte NUR mit reinem JSON ohne Markdown: {"attr":"CHA","skills":{"reden":2,"menschen":2}}`;
+        try {
+          const raw = await callSelectedChatAI(aiSys, [{ role: "user", text: `Beruf: ${roleText}` }], 80);
+          const m = raw && raw.match(/\{[\s\S]*\}/);
+          if (m) {
+            const parsed = JSON.parse(m[0]);
+            if (validAttrs.includes(parsed.attr) && parsed.skills && typeof parsed.skills === "object") {
+              let sum = 0; const cleanSk = {};
+              for (const [k, v] of Object.entries(parsed.skills)) {
+                const n = Math.max(0, Math.min(3, parseInt(v, 10) || 0));
+                if (validSkills.includes(k) && n > 0 && sum + n <= 4) { cleanSk[k] = n; sum += n; }
+              }
+              if (sum === 4) { chosenAttr = parsed.attr; chosenSkills = cleanSk; via = "KI"; }
+            }
+          }
+        } catch {}
+      }
+
+      // 2. Regel-Erkennung als schneller Fallback
+      if (!chosenAttr && roleText) {
+        const hit = ROLE_PRESETS.find(r => r.rx.test(roleText));
+        if (hit) { chosenAttr = hit.attr; chosenSkills = hit.skills; }
+      }
+
+      // 3. Anwenden — oder bei freiem/unbekanntem Beruf: +1 Attributpunkt & +4 Fertigkeitspunkte zur freien Wahl!
+      if (chosenAttr && chosenSkills) {
+        p.attr[chosenAttr]++;
+        if (chosenAttr === "KON") { p.maxHp += 4; p.hp += 4; }
+        p.affinitySkills = Object.keys(chosenSkills);
+        const skList = Object.entries(chosenSkills).map(([k, v]) => {
+          p.skills[k].val += v;
+          return `${p.skills[k].name} +${v} ⭐`;
+        });
+        p.roleSummary = `+1 ${chosenAttr} · ${skList.join(", ")}`;
+        addChatMessage("system-ai", `🪪 BERUFS-PRÄGUNG (${roleText})`, `<strong>Startbonus (${via}):</strong> <span class="text-amber-300">+1 ${chosenAttr}</span> · ${skList.join(" · ")}<br/><span class="text-[10px] text-emerald-300">⭐ Deine Berufs-Fertigkeiten sind dauerhaft markiert und lernen durch Anwendung <strong>doppelt so schnell</strong>!</span>`, false, null, false);
+      } else {
+        p.attrPts += 1;
+        p.skillPts = (p.skillPts || 0) + 4;
+        p.roleSummary = "Freie Wahl (+1 Attribut, +4 Fertigkeiten)";
+        addChatMessage("system-ai", `🪪 BERUFS-PRÄGUNG (${roleText || "Freie Wahl"})`, `Du erhältst das volle, faire Berufs-Budget zur <strong>freien Verteilung</strong>: <strong class="text-amber-300">+1 Attributpunkt &amp; +4 Fertigkeitspunkte</strong>! Öffne rechts den Tab <strong>🎲 Charakter &amp; Ausrüstung</strong> — deine gewählten Fertigkeiten erhalten automatisch die dauerhafte <strong>⭐ Berufs-Affinität</strong>!`, false, null, false);
+      }
+      syncAll();
     }
 
     function rollSkillCheck(skillKey, mw) {
@@ -1157,10 +1223,14 @@
           <div class="text-[10px] text-sky-300">${s.item ? s.item.desc : 'Im Rucksack anlegen'}</div>
         </div>`).join("");
 
-      // ATTRIBUTE (PUNKTE BEIM LEVEL-UP) & 16 FERTIGKEITEN (STEIGERN DURCH ANWENDUNG!)
+      // ATTRIBUTE (PUNKTE BEIM LEVEL-UP / BERUF) & 16 FERTIGKEITEN (STEIGERN DURCH ANWENDUNG + ⭐ BERUFS-AFFINITÄT!)
+      const totalPts = (p.attrPts || 0) + (p.skillPts || 0);
       const badge = document.getElementById("pts-badge");
-      if (p.attrPts > 0) { badge.textContent = `+${p.attrPts}`; badge.classList.remove("hidden"); } else badge.classList.add("hidden");
-      document.getElementById("free-pts-text").textContent = p.attrPts > 0 ? `🎉 +${p.attrPts} Attributpunkt frei!` : "Fertigkeiten steigen automatisch durch Anwendung!";
+      if (totalPts > 0) { badge.textContent = `+${totalPts}`; badge.classList.remove("hidden"); } else badge.classList.add("hidden");
+      const ptHints = [];
+      if (p.attrPts > 0) ptHints.push(`+${p.attrPts} Attribut`);
+      if (p.skillPts > 0) ptHints.push(`+${p.skillPts} Fertigkeiten`);
+      document.getElementById("free-pts-text").textContent = ptHints.length ? `🎉 Frei: ${ptHints.join(" · ")}!` : "⭐ Berufs-Fertigkeiten lernen 2× schneller!";
 
       document.getElementById("attr-grid").innerHTML = Object.entries(p.attr).map(([k,v]) => `
         <div class="p-1.5 rounded bg-[#121a28] border ${p.attrPts>0?'border-amber-400/70':'border-[#24334b]'}">
@@ -1173,12 +1243,13 @@
       const sg = document.getElementById("skill-grid");
       sg.className = "space-y-2 text-[11px]";
       sg.innerHTML = cats.map(cat => {
-        const items = Object.values(p.skills).filter(s => (s.cat || "🎲 Fertigkeiten") === cat);
-        return `<div class="space-y-1"><div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">${cat}</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">${items.map(s => {
+        const entries = Object.entries(p.skills).filter(([,s]) => (s.cat || "🎲 Fertigkeiten") === cat);
+        return `<div class="space-y-1"><div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">${cat}</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">${entries.map(([k, s]) => {
           const pct = Math.min(100, Math.round(((s.prog || 0) / (s.next || 3)) * 100));
-          return `<div class="p-1.5 rounded bg-[#121a28] border border-[#24334b] space-y-1">
-            <div class="flex items-center justify-between gap-1"><span class="truncate">${s.name}</span><strong class="font-mono text-sky-400">+${p.attr[s.attr]+s.val}</strong></div>
-            <div class="flex items-center gap-1.5"><div class="flex-1 h-1 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-400" style="width:${pct}%"></div></div><span class="text-[8px] font-mono text-slate-400">${s.prog||0}/${s.next||3}</span></div>
+          const isAff = (p.affinitySkills || []).includes(k);
+          return `<div class="p-1.5 rounded bg-[#121a28] border ${isAff ? 'border-amber-400/60' : 'border-[#24334b]'} space-y-1" title="${isAff ? '⭐ Berufs-Affinität: lernt dauerhaft 2× schneller!' : 'Steigt durch Anwendung'}">
+            <div class="flex items-center justify-between gap-1"><span class="truncate">${s.name}${isAff ? ' <span class="text-amber-300">⭐</span>' : ''}</span><div class="flex items-center gap-1 shrink-0"><strong class="font-mono text-sky-400">+${p.attr[s.attr]+s.val}</strong>${p.skillPts > 0 ? `<button data-up-skill="${k}" class="px-1 rounded bg-amber-400 text-[#071320] font-extrabold text-[9px] cursor-pointer">+1</button>` : ''}</div></div>
+            <div class="flex items-center gap-1.5"><div class="flex-1 h-1 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${isAff ? 'bg-amber-400' : 'bg-emerald-400'}" style="width:${pct}%"></div></div><span class="text-[8px] font-mono text-slate-400">${s.prog||0}/${s.next||3}</span></div>
           </div>`;
         }).join("")}</div></div>`;
       }).join("");
@@ -1187,14 +1258,54 @@
         const k = b.getAttribute("data-up-attr");
         if (p.attrPts > 0) { p.attr[k]++; p.attrPts--; if (k==="KON") { p.maxHp += 4; p.hp += 4; } syncAll(); }
       }));
+      document.querySelectorAll("[data-up-skill]").forEach(b => b.addEventListener("click", () => {
+        const k = b.getAttribute("data-up-skill");
+        if (p.skillPts > 0 && p.skills[k]) {
+          p.skills[k].val++; p.skillPts--;
+          p.affinitySkills = p.affinitySkills || [];
+          if (p.affinitySkills.length < 3 && !p.affinitySkills.includes(k)) p.affinitySkills.push(k);
+          syncAll();
+        }
+      }));
 
-      // KLICKBARES INVENTAR (ANLEGEN / HEILEN!)
-      document.getElementById("bag-list").innerHTML = p.bag.length ? p.bag.map((it, idx) => {
-        let btn = "";
-        if (it.slot === "weapon" || it.slot === "armor" || it.slot === "acc") btn = `<button data-equip="${idx}" class="px-2 py-0.5 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer">Anlegen</button>`;
-        else if (it.slot === "consumable") btn = `<button data-use="${idx}" class="px-2 py-0.5 rounded bg-emerald-400 text-[#071320] font-bold text-[10px] cursor-pointer">Nutzen</button>`;
-        return `<div class="p-1.5 rounded bg-[#121a28] border border-[#24334b] flex items-center justify-between gap-2"><div><strong class="text-white">${it.name}</strong> <span class="text-[10px] text-slate-400">(${it.desc})</span></div>${btn}</div>`;
-      }).join("") : `<div class="text-slate-400">Rucksack leer.</div>`;
+      // KATALOGISIERTER & GESTAPELTER RUCKSACK (4 KATEGORIEN + FILTER-REITER + ×N STAPEL!)
+      const bagCatOf = it => it.slot === "weapon" ? "weapon" : ((it.slot === "armor" || it.slot === "acc") ? "gear" : (it.slot === "consumable" ? "consumable" : "misc"));
+      const BAG_CATS = [
+        { key: "weapon",     lbl: "⚔️ Waffen",             col: "text-amber-300" },
+        { key: "gear",       lbl: "🛡️ Rüstung & Acc.",     col: "text-sky-300" },
+        { key: "consumable", lbl: "🧪 Heilung & Vorrat",   col: "text-emerald-300" },
+        { key: "misc",       lbl: "🎒 Werkzeuge & Funde",  col: "text-slate-300" }
+      ];
+      window._bagFilter = window._bagFilter || "all";
+      const counts = { all: p.bag.length, weapon: 0, gear: 0, consumable: 0, misc: 0 };
+      p.bag.forEach(it => counts[bagCatOf(it)]++);
+      const bfEl = document.getElementById("bag-filters");
+      if (bfEl) {
+        const tabs = [{ key: "all", lbl: "📦 Alle" }, ...BAG_CATS];
+        bfEl.innerHTML = tabs.map(t => `<button data-bf="${t.key}" class="px-2 py-0.5 rounded cursor-pointer border ${window._bagFilter===t.key ? 'bg-sky-400 text-[#071320] border-sky-300 font-bold' : 'bg-[#121a28] text-slate-300 border-[#24334b] hover:border-sky-400'}">${t.lbl} <span class="font-mono opacity-80">(${counts[t.key]})</span></button>`).join("");
+        bfEl.querySelectorAll("[data-bf]").forEach(btn => btn.addEventListener("click", () => { window._bagFilter = btn.getAttribute("data-bf"); syncAll(); }));
+      }
+      const visibleCats = window._bagFilter === "all" ? BAG_CATS : BAG_CATS.filter(c => c.key === window._bagFilter);
+      const bagHtml = visibleCats.map(cat => {
+        const stacks = [];
+        p.bag.forEach((it, idx) => {
+          if (bagCatOf(it) !== cat.key) return;
+          const sig = `${it.name}|${it.slot}|${it.desc||""}`;
+          const ex = stacks.find(s => s.sig === sig);
+          if (ex) { ex.count++; } else { stacks.push({ sig, item: it, firstIdx: idx, count: 1 }); }
+        });
+        if (!stacks.length) return "";
+        const rows = stacks.map(st => {
+          const it = st.item;
+          let btn = "";
+          if (it.slot === "weapon" || it.slot === "armor" || it.slot === "acc") btn = `<button data-equip="${st.firstIdx}" class="px-2 py-0.5 rounded bg-sky-400 text-[#071320] font-bold text-[10px] cursor-pointer shrink-0">Anlegen</button>`;
+          else if (it.slot === "consumable") btn = `<button data-use="${st.firstIdx}" class="px-2 py-0.5 rounded bg-emerald-400 text-[#071320] font-bold text-[10px] cursor-pointer shrink-0">Nutzen</button>`;
+          const qty = st.count > 1 ? ` <span class="px-1 py-0.2 rounded bg-amber-400/20 text-amber-300 font-mono text-[9.5px] font-bold">×${st.count}</span>` : "";
+          return `<div class="p-1.5 rounded bg-[#121a28] border border-[#24334b] flex items-center justify-between gap-2"><div class="min-w-0"><strong class="text-white">${it.name}</strong>${qty} <span class="text-[10px] text-slate-400">(${it.desc})</span></div>${btn}</div>`;
+        }).join("");
+        return `<div class="space-y-1"><div class="text-[9.5px] uppercase tracking-wider font-bold ${cat.col}">${cat.lbl}</div>${rows}</div>`;
+      }).filter(Boolean).join("");
+      document.getElementById("bag-list").innerHTML = bagHtml || `<div class="text-slate-400">Keine Gegenstände in dieser Kategorie.</div>`;
 
       document.querySelectorAll("[data-equip]").forEach(b => b.addEventListener("click", () => {
         const idx = parseInt(b.getAttribute("data-equip"), 10), item = p.bag.splice(idx, 1)[0];
@@ -1267,6 +1378,7 @@
       STATE.phase = "surface_explore";
       addChatMessage("user", `🧑 ${p.name}`, `Ich bin <strong>${p.name}</strong> (${p.role}${p.companion ? ', bei mir: ' + p.companion : ''}). Standort: <strong>${p.startPlace}</strong>.`);
       if (p.companion) setRelation(p.companion, "💚 Treuer Begleiter", "text-emerald-400", "Von Anfang an bei dir.");
+      await applyProfessionBuild(p.role);
 
       const osmPlaces = await fetchRealPlaceContext(p.startPlace);
       p.realPlaces = osmPlaces;
